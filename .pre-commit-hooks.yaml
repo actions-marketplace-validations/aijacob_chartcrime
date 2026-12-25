@@ -1,0 +1,6 @@
+- id: chartcrime
+  name: chartcrime
+  description: Block files with misleading charts
+  entry: chartcrime
+  language: node
+  files: \.(pptx|pptm|xlsx|xlsm|docx|docm)$

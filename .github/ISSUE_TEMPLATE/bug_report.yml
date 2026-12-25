@@ -1,0 +1,26 @@
+name: A wrong accusation, a miss or a bug
+description: It accused an innocent chart, missed a guilty one, or broke
+labels: [bug]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What happened?
+      options:
+        - It accused a chart that is fine
+        - It missed a misleading chart
+        - The honest copy looks wrong or does not open
+        - It crashed or got stuck
+    validations:
+      required: true
+  - type: textarea
+    id: chart
+    attributes:
+      label: What kind of chart is it, and which numbers are in it?
+      description: Issues are public. A small file with made-up numbers and the same problem is better than a private one.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Web page or version, and your version of Office

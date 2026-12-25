@@ -1,0 +1,134 @@
+/*FONTS*/
+:root{color-scheme:light dark;--wall:#dfe8e3;--rule:#bccdc4;--paper:#fff;--paint:#2f5d50;--ink:#1c2b27;--soft:#4b5f58;--guilty:#ff7a2e;--say:#b84604;--on:#fff;--deep:#1c2b27}
+@media(prefers-color-scheme:dark){:root{--wall:#22342f;--rule:#3a514a;--paper:#182420;--paint:#12201c;--ink:#edf3f0;--soft:#a9bdb5;--say:#ff9a5c;--deep:#0d1613}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 18px/1.5 Overpass,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,figure,pre{margin:0}
+h1{font-weight:900;font-size:clamp(46px,7.4vw,92px);line-height:.94;letter-spacing:-.03em;text-wrap:balance}
+h2{font-weight:800;font-size:clamp(26px,3.2vw,36px);line-height:1.12;letter-spacing:-.015em;text-wrap:balance}
+h3{font-weight:700;font-size:20px;line-height:1.25}
+a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--say);outline-offset:3px;border-radius:2px}
+button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.small{font-size:16px;color:var(--soft)}
+.skip{position:absolute;left:-999px}
+.skip:focus{left:16px;top:16px;z-index:9;background:var(--paper);padding:8px 14px}
+
+/* The wall: height lines run right across, behind everything. */
+.wall{background:var(--wall) repeating-linear-gradient(to bottom,transparent 0 62px,var(--rule) 62px 64px);padding:0 max(20px,calc((100vw - 1160px)/2))}
+nav{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px 0 0}
+nav a{background:var(--wall)}
+.logo svg{display:block;height:44px;width:auto}
+.hero{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:56px;align-items:end}
+.ask{padding:72px 0 76px;display:grid;gap:24px}
+.ask>*{justify-self:start;background:var(--wall);box-shadow:0 0 0 8px var(--wall)}
+.ask p{max-width:34em}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.button{display:inline-block;background:var(--deep);color:#fff;font-weight:700;font-size:18px;line-height:1.2;padding:17px 26px 14px;border:0;border-radius:4px;cursor:pointer;text-decoration:none}
+.button:hover{background:var(--paint)}
+.pick input:focus-visible+span{outline:3px solid var(--say);outline-offset:3px}
+.button.plain{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.button.plain:hover{background:var(--ink);color:var(--paper)}
+
+/* Three suspects. A bar with a head, standing on the floor. */
+.lineup{align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;padding-top:40px}
+.stage{position:relative;flex:1;min-height:340px;display:grid;grid-template-columns:repeat(3,1fr);align-items:end;justify-items:center;margin-right:52px}
+.who{position:relative;width:min(84px,64%);height:var(--h);background:var(--deep);transition:height .7s cubic-bezier(.3,1.25,.5,1)}
+@media(prefers-color-scheme:dark){.who{background:#b9cbc3}}
+.who::before{content:"";position:absolute;left:50%;bottom:calc(100% + 9px);width:118%;aspect-ratio:1;border-radius:50%;background:inherit;transform:translateX(-50%)}
+.who.guilty{background:var(--guilty)}
+.board{position:absolute;z-index:2;left:50%;top:calc(100% + 7px);transform:translateX(-50%);background:#fff;color:#1c2b27;border:2px solid #1c2b27;padding:7px 10px 4px;font-weight:800;font-size:19px;line-height:1.05;text-align:center;white-space:nowrap}
+.board small{display:block;font-weight:500;font-size:14px;margin-bottom:3px}
+.marks{position:absolute;right:-52px;top:0;bottom:0;width:44px;font-weight:700;font-size:16px;font-feature-settings:"tnum"}
+.marks span{position:absolute;right:0;transform:translateY(50%);background:var(--wall);padding:2px 0 0 6px}
+.marks span:first-child{transform:none}
+.lineup figcaption{order:-1;background:var(--wall);padding:8px 0;position:relative;z-index:1}
+.switch{display:inline-flex;border:2px solid var(--ink);border-radius:4px;overflow:hidden}
+.switch button{background:none;border:0;padding:9px 14px 6px;font-size:16px;font-weight:600;cursor:pointer}
+.switch button[aria-pressed=true]{background:var(--ink);color:var(--wall)}
+#caption{margin-top:12px;min-height:3em;max-width:30em}
+
+/* The painted lower half of the wall. */
+.floor{background:var(--paint);color:#fff;padding:20px max(20px,calc((100vw - 1160px)/2)) 18px;display:flex;flex-wrap:wrap;gap:10px 28px;align-items:baseline}
+.floor div{display:flex;flex-wrap:wrap;gap:8px 22px}
+@media(min-width:901px){.floor{min-height:66px;align-items:center}}
+.link{background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:1px}
+.link:hover{text-decoration-thickness:2px}
+.floor .link{font-weight:700}
+
+main{padding:0 max(20px,calc((100vw - 1160px)/2))}
+#about section{padding:88px 0 0}
+.read>*{max-width:43em}
+#about section>h2{margin-bottom:22px;max-width:24em}
+#about p+p{margin-top:16px}
+.pairs{margin:36px 0 44px}
+.pairs article{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.7fr);gap:20px 48px;padding:32px 0 28px;border-top:2px solid var(--rule)}
+.pairs article p{margin-top:8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+.pair svg{display:block;width:100%;height:auto;}
+.pair figcaption{font-size:16px;color:var(--soft);margin-bottom:8px}
+.pair figcaption.bad{color:var(--say);font-weight:700}
+details{border-top:2px solid var(--rule);padding:16px 0 14px}
+details:last-of-type{border-bottom:2px solid var(--rule)}
+summary{cursor:pointer;font-weight:700;font-size:20px;line-height:1.3}
+details p{margin-top:10px}
+pre{background:var(--deep);color:#fff;padding:18px 20px 14px;border-radius:4px;overflow:auto;font-size:17px;margin-bottom:16px}
+footer{margin-top:96px;background:var(--paint);color:#fff;padding:28px max(20px,calc((100vw - 1160px)/2)) 24px}
+
+/* Results */
+.verdict{padding:64px 0 60px;display:grid;gap:22px;justify-items:start}
+.verdict>*{background:var(--wall);box-shadow:0 0 0 8px var(--wall)}
+.verdict h1{font-size:clamp(40px,6vw,76px)}
+.verdict h1:focus{outline:0}
+.verdict p{max-width:40em}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{background:none;border:2px solid var(--ink);border-radius:4px;padding:8px 12px 5px;font-size:16px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--wall)}
+.acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#cases{padding:8px 0 0}
+.case{padding:56px 0 52px;border-bottom:2px solid var(--rule);display:grid;gap:26px}
+.case header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 24px}
+.case header h2{overflow-wrap:anywhere;min-width:0}
+.case .pair{gap:48px}
+.case .pair figure:only-child{max-width:560px}
+.case .pair:has(figure:only-child){grid-template-columns:1fr}
+.finding{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 24px}
+.finding>b{font-weight:800;padding-top:1px}
+.finding.crime>b{color:var(--say)}
+.finding p{max-width:42em;margin-top:4px}
+.finding .small{margin-top:4px}
+.free{padding:40px 0 0}
+.free ul{margin:12px 0 0;padding-left:20px}
+.drop{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:var(--deep);color:#fff;font-weight:900;font-size:clamp(30px,5vw,60px);letter-spacing:-.02em;text-align:center;padding:20px;line-height:1}
+
+@media(max-width:900px){
+  .hero{grid-template-columns:minmax(0,1fr);gap:0}
+  .ask{padding:48px 0 20px;gap:20px}
+  .stage{min-height:300px}
+  .pairs article{grid-template-columns:minmax(0,1fr)}
+  .floor{padding-top:84px}
+}
+@media(max-width:620px){
+  body{font-size:17px}
+  .logo svg{height:36px}
+  nav{padding-top:18px}
+  #about section{padding-top:64px}
+  .case{padding:40px 0}
+  .case .pair,.finding{grid-template-columns:minmax(0,1fr)}
+  .case .pair{gap:28px}
+  .switch button{padding:9px 10px 6px;font-size:15px}
+  .pairs .pair{grid-template-columns:minmax(0,1fr);gap:20px}
+  .board{font-size:16px;padding:6px 7px 3px}.board small{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media print{.floor,nav,.acts,footer{display:none}}
+@media(prefers-color-scheme:dark){
+  .logo svg{outline:2px solid #4d635c;border-radius:4px}
+  .button:not(.plain){background:#edf3f0;color:#1c2b27}
+  .button:not(.plain):hover{background:#fff}
+}

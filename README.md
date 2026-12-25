@@ -1,0 +1,248 @@
+<p align="center">
+  <a href="https://aijacob.github.io/chartcrime/"><img src="https://raw.githubusercontent.com/aijacob/chartcrime/main/assets/logo.svg" width="340" alt="chartcrime"></a>
+</p>
+
+<h1 align="center">Is your chart lying?</h1>
+
+<p align="center"><b>Find misleading charts in PowerPoint, Excel and Word files, and fix them.</b></p>
+
+<p align="center">
+  <a href="https://aijacob.github.io/chartcrime/"><img src="https://img.shields.io/badge/check_a_file_now-ff7a2e?style=for-the-badge" alt="Check a file now"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/aijacob/chartcrime/actions/workflows/ci.yml"><img src="https://github.com/aijacob/chartcrime/actions/workflows/ci.yml/badge.svg?branch=main" alt="Test status"></a>
+  <a href="https://github.com/aijacob/chartcrime/releases/latest"><img src="https://img.shields.io/github/v/release/aijacob/chartcrime?color=2f5d50" alt="Latest release"></a>
+  <a href="https://www.npmjs.com/package/chartcrime"><img src="https://img.shields.io/npm/v/chartcrime?color=2f5d50" alt="npm version"></a>
+  <a href="https://github.com/aijacob/chartcrime/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-2f5d50" alt="MIT licence"></a>
+  <a href="https://github.com/aijacob/chartcrime/blob/main/package.json"><img src="https://img.shields.io/badge/runtime_dependencies-0-2f5d50" alt="No runtime dependencies"></a>
+</p>
+
+<p align="center">
+  <a href="#what-it-catches">What it catches</a> &nbsp;|&nbsp;
+  <a href="#fixing">Fixing</a> &nbsp;|&nbsp;
+  <a href="#command-line">Command line</a> &nbsp;|&nbsp;
+  <a href="#github-action">GitHub Action</a> &nbsp;|&nbsp;
+  <a href="#agent-skill">Agent skill</a> &nbsp;|&nbsp;
+  <a href="#questions">Questions</a>
+</p>
+
+![Three bars standing in a police line-up. As PowerPoint draws them, Old Port at 96% is six times as tall as Harbour Co at 91%. By the numbers they are nearly the same height.](https://raw.githubusercontent.com/aijacob/chartcrime/main/assets/demo.gif)
+
+**chartcrime is a free, open source checker for misleading charts.** It reads the charts inside PowerPoint, Excel and Word files, compares how each one is drawn with its own numbers, and tells you what is exaggerated and by how much. Then it saves an honest copy. It uses geometry, not AI, so the same file always gets the same answer. Your file never leaves your device.
+
+## One in ten bar charts is cut, and mostly nobody did it on purpose
+
+Leave the axis on automatic, and PowerPoint and Excel start it above zero whenever the values are close together. A small lead turns into a landslide, and you never chose it.
+
+chartcrime was run over 1,350 charts from 119 public GitHub projects:
+
+| | |
+| --- | --- |
+| Bar charts | 820 |
+| Not starting at zero | 79 |
+| Of those, cut by Office itself | 74 |
+| How much longer the longest bar looked next to the shortest, in the middle case | 6 times |
+
+It works on readers. In [five studies from 2021](https://doi.org/10.1016/j.jarmac.2020.10.002), 83.5% of people were misled by cut bars, and warning them first did not make the effect go away.
+
+## Try it
+
+**In your browser:** [aijacob.github.io/chartcrime](https://aijacob.github.io/chartcrime/). Drop in a file, or click one of the samples. Nothing is uploaded: the page is one HTML file whose own security policy blocks every connection. Save it and it works without internet.
+
+**In a terminal:**
+
+```bash
+npx chartcrime deck.pptx
+```
+
+```text
+deck.pptx  guilty: 5 crimes in 5 charts
+
+  slide 1  Old Port has the happiest customers, column chart
+  ✗ Bars that do not start at zero
+    Office starts this axis at about 90% by itself, because the values are close together.
+    "Old Port" (96%) is 5.5% more than "Harbour Co" (91%), but its bar is drawn 6 times as tall.
+      drawn  █████
+             ████████████████████████████████
+      real   ██████████████████████████████
+             ████████████████████████████████
+```
+
+![The results page. Guilty: 4 of 5 charts. The first chart is shown as it is drawn and by the numbers.](https://raw.githubusercontent.com/aijacob/chartcrime/main/assets/results.png)
+
+## What it catches
+
+![Six charts, each as it is drawn and by the numbers: a 3-D pie that adds up to 128%, uneven years, a pie that includes its total, stacked lines, an upside-down axis and a typed label.](https://raw.githubusercontent.com/aijacob/chartcrime/main/assets/catches.png)
+
+| | Fixed for you |
+| --- | --- |
+| **Bars or areas that do not start at zero**, set by hand or by Office | Yes |
+| **3-D pies, bars and cones** | Yes |
+| **Slices that do not add up to 100%** | |
+| **A pie with its own total as a slice**, or with negative numbers | |
+| **Lines stacked on top of each other**, so 80 is drawn at 1,200 | Yes |
+| **An axis that runs upside down** | Yes |
+| **Time that runs backwards** | |
+| **Uneven years drawn at even spacing** | |
+| **A typed label that disagrees with its bar** | |
+| **Old numbers**: the slide shows something else than its own data sheet | |
+| **Two axes in one unit with different scales** | When both are the same kind of chart |
+| **Bubbles sized by width**, so 4 times as much looks like 16 | Yes |
+| **Values that run off the end of the axis** | Yes |
+| **Bars on a logarithmic axis** | |
+| **Hidden rows, and newer rows the chart leaves out** | |
+| **Look-alike charts on one slide with different scales** | |
+
+There are three levels. A **crime** gives a different picture than its numbers, and the finding says by how much. **Suspicious** means a reader could easily get the wrong idea, but there may be a good reason. **Tips** are small things, shown with `--tips`.
+
+It knows the usual exceptions: rankings may run upside down, an index may be measured from 100, a line may be zoomed in, charts in Arabic and Hebrew may run from right to left, and half a speedometer is invisible on purpose.
+
+## Fixing
+
+```bash
+npx chartcrime deck.pptx --fix     # writes deck-honest.pptx
+```
+
+The copy changes how a chart is drawn and never what it says. Every number, label, colour and slide stays, parts of the file that need no repair are copied byte for byte, and your original is not touched.
+
+What is left over needs you, because the data or the wording has to change. Slices that make 128% could mean people gave more than one answer (use bars) or that a number is wrong (fix it). No tool can know which.
+
+## Who it is for
+
+- **Anyone who presents numbers:** a check before the deck goes to the board, the client or the class
+- **Marketing and sales:** campaign reports and dashboards full of close percentages
+- **Analysts and finance teams:** monthly packs that are copied from last month
+- **Teachers and students:** real examples of how charts mislead, with the maths
+- **Journalists and reviewers:** a second look at somebody else's slides
+- **People who make charts with code or AI:** python-pptx, openpyxl and XlsxWriter leave the axis on automatic unless you set it
+
+## Command line
+
+Needs Node 20.12 or newer. There is nothing else to install.
+
+```bash
+npx chartcrime deck.pptx report.docx           # check some files
+npx chartcrime ./reports                       # check a folder
+npx chartcrime deck.pptx --report check.html   # every chart next to its honest version
+```
+
+| Option | What it does |
+| --- | --- |
+| `--fix` | Save an honest copy next to each file |
+| `--report <file>` | Save one page with all pictures, safe to email |
+| `--tips` | Show small things too |
+| `--strict` | Also fail on suspicious charts |
+| `--ignore three-d,two-scales` | Skip some checks. `--list` shows all 21 |
+| `--fail-on never` | Report, but always exit with 0 |
+| `--json` | Output for scripts |
+
+It exits with 0 when nothing is misleading, 1 when something is, and 2 when a file could not be checked.
+
+<details>
+<summary>Use it from JavaScript</summary>
+
+```bash
+npm install chartcrime
+```
+
+```js
+import { readFile, writeFile } from 'node:fs/promises';
+import { check, fix } from 'chartcrime';
+
+const bytes = new Uint8Array(await readFile('deck.pptx'));
+const report = check(bytes, { name: 'deck.pptx', draw: true });
+report.status;                                  // 'crime', 'suspicious', 'clean', 'no-charts' or 'blocked'
+for (const c of report.charts) console.log(c.where, c.title, c.findings, c.before, c.after); // before and after are SVG
+
+const copy = await fix(bytes);
+if (copy.bytes) await writeFile('deck-honest.pptx', copy.bytes);
+```
+
+</details>
+
+## GitHub Action
+
+```yaml
+- uses: actions/checkout@v7
+- uses: aijacob/chartcrime@v1.0.0
+  with:
+    path: docs reports
+```
+
+Or before every commit, with [pre-commit](https://pre-commit.com):
+
+```yaml
+- repo: https://github.com/aijacob/chartcrime
+  rev: v1.0.0
+  hooks:
+    - id: chartcrime
+```
+
+## Agent skill
+
+AI assistants make a lot of slides now, and the libraries they use leave the axis on automatic. This makes a coding agent check its charts before it hands them over.
+
+```bash
+npx skills add aijacob/chartcrime
+```
+
+## How it was tested
+
+- **On real files:** 6,818 different public Office files with 1,920 different charts, including the test files of Apache POI, LibreOffice, XlsxWriter and python-pptx, and dashboards people had put on GitHub. False alarms found this way were fixed.
+- **On repairs:** 485 charts in 240 of those files were repaired and checked against the official Office Open XML schema. None became less valid, and nothing outside the repaired charts changed.
+- **On broken files:** thousands of randomly damaged files and charts do not crash it.
+- **50 tests** and a browser test that clicks through the page.
+
+You can repeat the survey on any folder with `node scripts/survey.mjs <folder> --list`.
+
+## What it cannot do
+
+- It compares a chart with its own numbers. It cannot tell whether the numbers are true.
+- It cannot read pictures of charts, PDFs, or old `.ppt`, `.xls` and `.doc` files. It says so instead of calling them fine.
+- Waterfall, treemap, funnel, map and other newer Office charts are listed as not checked.
+- Office does not store where an automatic axis starts. chartcrime works it out with the [rule Excel uses](https://peltiertech.com/how-excel-calculates-automatic-chart-axis-limits/), so the exact starting value is an estimate. That is why it says "about".
+- The pictures are redrawn from the data. They show the shape of your chart, not its styling.
+- A sample of 60 repaired files was opened in LibreOffice, none in Microsoft Office yet. If something looks off in your version, please [open an issue](https://github.com/aijacob/chartcrime/issues).
+
+## Questions
+
+### How do I check if a chart is misleading?
+
+Open the [web app](https://aijacob.github.io/chartcrime/) and choose the PowerPoint, Excel or Word file it is in. Every chart that does not match its own numbers is shown next to an honest version, with the difference measured.
+
+### Why does my PowerPoint or Excel chart not start at zero?
+
+If the axis is on automatic and the smallest value is at least five sixths of the largest, Office starts the axis above zero by itself. Right-click the axis, choose Format Axis and set Minimum to 0, or let `--fix` do it for the whole file.
+
+### Is it always wrong when an axis does not start at zero?
+
+No. Bars and areas need a zero, because their length is the message. A line shows change, so it can start anywhere, as long as readers notice.
+
+### What is wrong with 3-D pie charts?
+
+The tilt squashes the slices at the back, and the rim adds colour to the ones at the front. The same number looks bigger at the bottom of the pie than at the top.
+
+### What is a lie factor?
+
+Edward Tufte's name for how much a chart exaggerates: the size of the effect in the picture divided by the size of the effect in the data. chartcrime reports the same idea in plain words, "5.5% more, but drawn 6 times as tall".
+
+### Is there something similar?
+
+For charts made in code there is [vega-lite-linter](https://github.com/idvxlab/vega-lite-linter). For screenshots of charts, [Misviz](https://github.com/UKPLab/acl2026-misviz) is research on detecting misleading ones with AI models. chartcrime reads the real charts inside Office files, so it works with exact numbers and can repair them.
+
+## Contributing
+
+```bash
+npm install
+npm test
+npm run build    # writes docs/index.html, the whole web app in one file
+```
+
+The best bug report is an innocent chart it accused, or a guilty one it missed. See [CONTRIBUTING.md](https://github.com/aijacob/chartcrime/blob/main/CONTRIBUTING.md).
+
+If it saved you from an awkward question in a meeting, a star helps other people find it.
+
+## Licence
+
+[MIT](https://github.com/aijacob/chartcrime/blob/main/LICENSE), free for personal and commercial use. Made by [Athul Iyju Jacob](https://athuliyjujacob.com). The font is Overpass, under the SIL Open Font License. The companies in the samples are made up.

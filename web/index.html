@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--CSP-->
+<title>chartcrime: find misleading charts in PowerPoint, Excel and Word</title>
+<meta name="description" content="Free misleading chart checker. Drop in a PowerPoint, Excel or Word file and see which charts exaggerate: cut axes, 3-D pies, slices over 100%. Fix them in one click. Nothing is uploaded.">
+<link rel="canonical" href="https://aijacob.github.io/chartcrime/">
+<link rel="icon" href="<!--ICON-->">
+<meta name="theme-color" content="#1c2b27">
+<meta property="og:type" content="website">
+<meta property="og:title" content="chartcrime: is your chart lying?">
+<meta property="og:description" content="Finds misleading charts in PowerPoint, Excel and Word files, shows how much they exaggerate, and saves an honest copy.">
+<meta property="og:image" content="https://aijacob.github.io/chartcrime/social.png">
+<meta property="og:url" content="https://aijacob.github.io/chartcrime/">
+<meta name="twitter:card" content="summary_large_image">
+<!--JSONLD-->
+<!--STYLE-->
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wall" id="top">
+  <nav>
+    <a class="logo" href="#top" aria-label="chartcrime, start again"><!--LOGO--></a>
+    <a href="https://github.com/aijacob/chartcrime">Source on GitHub</a>
+  </nav>
+  <div class="hero" id="hero">
+    <div class="ask">
+      <h1>Is your chart lying?</h1>
+      <p>Drop in a PowerPoint, Excel or Word file. chartcrime measures every chart against its own numbers, shows what is exaggerated, and saves an honest copy.</p>
+      <p class="pick"><label class="button" for="pick">Choose a file</label><input id="pick" type="file" multiple accept=".pptx,.pptm,.ppsx,.ppsm,.potx,.potm,.xlsx,.xlsm,.xltx,.xltm,.docx,.docm,.dotx,.dotm"><span>or drop it anywhere on this page</span></p>
+      <p class="small">Your file stays on your device. This page cannot send anything anywhere.</p>
+    </div>
+    <figure class="lineup" id="lineup" data-view="drawn">
+      <div class="stage" aria-hidden="true"></div>
+      <figcaption>
+        <div class="switch" role="group" aria-label="Show the example chart">
+          <button type="button" data-view="drawn" aria-pressed="true">As PowerPoint draws it</button>
+          <button type="button" data-view="real" aria-pressed="false">By the numbers</button>
+        </div>
+        <p id="caption" aria-live="polite"></p>
+      </figcaption>
+    </figure>
+  </div>
+  <div class="verdict" id="verdict" hidden></div>
+</header>
+<div class="floor" id="samples"><p>No file at hand? Try</p><div></div></div>
+<main id="main">
+  <section id="cases" hidden aria-label="Results"></section>
+  <div id="about">
+    <section class="read">
+      <h2>One in ten bar charts is cut, and mostly nobody did it on purpose</h2>
+      <p>When the values are close together, PowerPoint and Excel start the axis above zero by themselves. We ran chartcrime over 1,350 charts from 119 public GitHub projects. Of 820 bar charts, 79 did not start at zero, and in 74 of those the axis had simply been left on automatic. The typical cut made the longest bar look six times larger next to the shortest than it really is.</p>
+      <p>It works on readers, too. In <a href="https://doi.org/10.1016/j.jarmac.2020.10.002">five studies from 2021</a>, 83.5% of people were misled by cut bars. Warning them first helped, but not enough.</p>
+    </section>
+    <section>
+      <h2>What it catches</h2>
+      <!--LINEUP-->
+      <p class="read">It also finds values that run off the axis, logarithmic bars, two axes in one unit, hidden rows, forgotten rows, negative slices, charts that show older numbers than their own data sheet, and look-alike charts on one slide with different scales.</p>
+    </section>
+    <section class="read">
+      <h2>Questions</h2>
+      <!--FAQ-->
+    </section>
+    <section class="read">
+      <h2>For the terminal, and for pull requests</h2>
+      <pre><code>npx chartcrime deck.pptx --fix</code></pre>
+      <p>There is also a GitHub Action, a pre-commit hook and an agent skill. The <a href="https://github.com/aijacob/chartcrime#readme">README</a> has the details.</p>
+    </section>
+  </div>
+</main>
+<footer><p>Made by <a href="https://athuliyjujacob.com">Athul Iyju Jacob</a>. Free and open source under the MIT licence. <button type="button" class="link" id="save-page">Save this page</button> to use it without internet.</p></footer>
+<div class="drop" id="drop" hidden><p>Drop it. We will ask the questions.</p></div>
+<!--SCRIPTS-->
+</body>
+</html>

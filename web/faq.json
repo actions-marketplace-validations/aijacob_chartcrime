@@ -1,0 +1,9 @@
+[
+  ["How do I check if a chart is misleading?", "Drop the PowerPoint, Excel or Word file on this page. chartcrime reads the numbers stored in every chart, works out how the chart draws them, and lists each chart where the two do not match, with the honest version next to it."],
+  ["Why does my PowerPoint or Excel chart not start at zero?", "If you leave the axis on automatic and the smallest value is at least five sixths of the largest, Office starts the axis above zero by itself. To change it, right-click the axis, choose Format Axis and set Minimum to 0. chartcrime can do it for a whole deck at once."],
+  ["Is it always wrong when an axis does not start at zero?", "No. Bars and areas need a zero, because their length is the message. A line shows change, so it can start anywhere, as long as readers notice. chartcrime only gives a tip for lines."],
+  ["Does it change my numbers?", "Never. The honest copy changes how a chart is drawn: the start of the axis, 3-D effects, stacked lines, bubble sizes. Every number, label and colour stays, and your original file is not touched."],
+  ["Can it check a chart in a PDF, a screenshot or a photo?", "No. Those only hold a picture of the chart, and guessing numbers from a picture is unreliable. Check the file the chart was made in."],
+  ["Is my file uploaded?", "No. The check runs inside this page on your device, and the page is blocked from making any connection. You can save it and use it without internet."],
+  ["Does it use AI?", "No. It is geometry and arithmetic, so the same file always gets the same answer, and every finding shows the numbers behind it."]
+]

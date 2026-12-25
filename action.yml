@@ -1,0 +1,29 @@
+name: chartcrime misleading chart check
+description: Catch misleading charts in PowerPoint, Excel and Word files before they are published.
+author: Athul Iyju Jacob
+branding:
+  icon: bar-chart-2
+  color: orange
+inputs:
+  path:
+    description: Files or folders to check, separated by spaces
+    default: .
+  fail-on:
+    description: "Fail at this level: crime, suspicious, tip or never"
+    default: crime
+  ignore:
+    description: Checks to skip, separated by commas
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        CRIME_PATH: ${{ inputs.path }}
+        CRIME_FAIL: ${{ inputs.fail-on }}
+        CRIME_IGNORE: ${{ inputs.ignore }}
+      run: |
+        args=(--fail-on "$CRIME_FAIL")
+        if [ -n "$CRIME_IGNORE" ]; then args+=(--ignore "$CRIME_IGNORE"); fi
+        read -r -a paths <<< "$CRIME_PATH"
+        node "$GITHUB_ACTION_PATH/bin/chartcrime.js" "${paths[@]}" "${args[@]}"

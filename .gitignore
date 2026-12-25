@@ -1,0 +1,4 @@
+node_modules/
+*.log
+*-honest.*
+.DS_Store

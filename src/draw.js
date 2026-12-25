@@ -3,7 +3,7 @@ import { baseline, scale, spans } from './axis.js';
 import { repair } from './fix.js';
 import { clip, escapeHtml as esc, percent, show } from './words.js';
 
-const W = 480, H = 300, FALLBACK = ['#4472c4', '#ed7d31', '#a5a5a5', '#ffc000', '#5b9bd5', '#70ad47'];
+const W = 420, H = 270, FALLBACK = ['#4472c4', '#ed7d31', '#a5a5a5', '#ffc000', '#5b9bd5', '#70ad47'];
 const r = (n) => +n.toFixed(1);
 const wide = (s, size = 12) => [...String(s)].reduce((a, c) => a + (/[ilI.,:;|'! ]/.test(c) ? 0.3 : /[mwMW%@]/.test(c) ? 0.88 : c > '\u2e7f' ? 1 : 0.56), 0) * size;
 const text = (x, y, s, { anchor = 'middle', size = 12, bold = false, fill = 'currentColor', soft = false } = {}) => `<text x="${r(x)}" y="${r(y)}" font-size="${size}" text-anchor="${anchor}" fill="${fill}"${bold ? ' font-weight="600"' : ''}${soft ? ' opacity=".75"' : ''}>${esc(s)}</text>`;
@@ -22,7 +22,7 @@ function pie(chart, g, paint) {
   const s = g.series[0], v = (s.vals ?? []).map((x) => Math.abs(x ?? 0)), total = v.reduce((a, b) => a + b, 0);
   if (!total) return '';
   const tilt = g.three ? Math.sin((Math.max(10, Math.min(80, chart.view?.x || 30)) * Math.PI) / 180) : 1;
-  const R = g.three ? 128 : 106, cx = W / 2, cy = H / 2 - (g.three ? 14 : 0), ry = R * tilt, deep = g.three ? 30 * Math.sqrt(1 - tilt * tilt) + 6 : 0, hole = g.kind === 'doughnut' ? R * ((g.holeSize ?? 50) / 100) : 0;
+  const R = g.three ? 108 : 92, cx = W / 2, cy = H / 2 - (g.three ? 12 : 0), ry = R * tilt, deep = g.three ? 30 * Math.sqrt(1 - tilt * tilt) + 6 : 0, hole = g.kind === 'doughnut' ? R * ((g.holeSize ?? 50) / 100) : 0;
   const at = (a, q = 1, down = 0) => `${r(cx + Math.sin(a) * R * q)} ${r(cy - Math.cos(a) * ry * q + down)}`;
   let turn = ((g.three ? chart.view?.y ?? 0 : g.start ?? 0) * Math.PI) / 180, walls = '', tops = '', words = '';
   const many = v.filter(Boolean).length;
@@ -38,7 +38,7 @@ function pie(chart, g, paint) {
     tops += `<path fill="${c}" stroke="var(--paper,#fff)" stroke-width="1.5" d="M${hole ? at(a, q) : `${cx} ${cy}`}L${at(a)}A${R} ${r(ry)} 0 ${big} 1 ${at(b)}${hole ? `L${at(b, q)}A${hole} ${hole} 0 ${big} 0 ${at(a, q)}` : ''}z"/>`;
     if (many > 14 && x / total < 0.04) return;
     const px = cx + Math.sin(mid) * (R + 12), py = cy - Math.cos(mid) * (ry + 12) + (Math.cos(mid) < 0 ? deep : 0) + 4, side = Math.sin(mid), anchor = Math.abs(side) < 0.25 ? 'middle' : side > 0 ? 'start' : 'end', room = anchor === 'start' ? W - px - 4 : anchor === 'end' ? px - 4 : 170;
-    const value = s.labels.shown || many <= 8 ? caption(s, s.vals[i], i, total) : '', name = fit(s.cats?.[i]?.text ?? '', Math.max(24, room - wide(value) - 8));
+    const value = s.labels.shown || many <= 8 ? caption(s, s.vals[i], i, total) : '', name = fit(s.cats?.[i]?.text ?? '', Math.max(24, (room - wide(value)) * 1.1));
     words += text(px, py, `${name} ${value}`.trim(), { anchor });
   });
   return walls + tops + words;
@@ -53,10 +53,10 @@ function plot(chart, paint, { time } = {}) {
   const fmtOf = (a) => (a && !a.linked && a.fmt && a.fmt !== 'General' ? a.fmt : groups.find((g) => g.value === a).series[0]?.fmt ?? ''), name = (a, x) => (a?.hidden ? '' : scales.get(a).share ? percent(x) : show(x, fmtOf(a)));
   const catText = (i) => cats[i]?.text ?? String(i + 1), top = many ? 34 : 14;
   const left = side ? Math.min(150, Math.max(...Array.from({ length: n }, (_, i) => wide(clip(catText(i), 22)))) + 12) : Math.max(10, ...ticks(scales.get(axes[0])).map((x) => wide(name(axes[0], x)))) + 12;
-  const right = !side && axes[1] ? Math.max(8, ...ticks(scales.get(axes[1])).map((x) => wide(name(axes[1], x)))) + 12 : 16, x0 = left, x1 = W - right, y0 = top, y1 = H - 28;
+  const right = !side && axes[1] ? Math.max(8, ...ticks(scales.get(axes[1])).map((x) => wide(name(axes[1], x)))) + 12 : side ? Math.max(16, wide(name(axes[0], ticks(scales.get(axes[0])).at(-1))) / 2 + 3) : 16, x0 = left, x1 = W - right, y0 = top, y1 = H - 28;
   const pos = (a, v) => { const sc = scales.get(a), c = Math.min(sc.max, Math.max(sc.min, v)), t = sc.log ? Math.log(Math.max(c, sc.min) / sc.min) / Math.log(sc.max / sc.min) : (c - sc.min) / (sc.max - sc.min), u = a?.reversed ? 1 - t : t; return side ? x0 + u * (x1 - x0) : y1 - u * (y1 - y0); };
   let out = '';
-  if (many) { let x = x0; chart.all.slice(0, 6).forEach((s, i) => { const t = fit(s.name || `Series ${i + 1}`, 110); if (x + wide(t) + 24 > W) return; out += `<rect x="${r(x)}" y="6" width="10" height="10" rx="2" fill="${paint.series(s, i)}"/>${text(x + 15, 15, t, { anchor: 'start' })}`; x += wide(t) + 32; }); }
+  if (many) { let x = x0; chart.all.slice(0, 6).forEach((s, i) => { const t = fit(s.name || `Series ${i + 1}`, 100); if (x + wide(t) + 24 > W) return; out += `<rect x="${r(x)}" y="6" width="10" height="10" rx="2" fill="${paint.series(s, i)}"/>${text(x + 15, 15, t, { anchor: 'start' })}`; x += wide(t) + 32; }); }
   axes.forEach((a, k) => { for (const t of ticks(scales.get(a))) { const p = pos(a, t); if (!k) out += `<path stroke="currentColor" stroke-opacity=".18" d="${side ? `M${r(p)} ${y0}V${y1}` : `M${r(x0)} ${r(p)}H${r(x1)}`}"/>`; const s = name(a, t); if (s) out += side ? text(p, H - 10, s, { soft: true }) : text(k ? x1 + 6 : x0 - 6, p + 4, s, { anchor: k ? 'start' : 'end', soft: true }); } });
   const band = (side ? y1 - y0 : x1 - x0) / n, back = groups[0].category?.reversed;
   const t0 = time?.[0], t1 = time?.at(-1), centre = (i) => {
@@ -102,7 +102,7 @@ function bubbles(chart, g, paint) {
   const pts = g.series.flatMap((s, j) => (s.vals ?? []).map((y, i) => ({ x: s.cats?.[i]?.num ?? i + 1, y, z: s.sizes?.[i] ?? 0, c: paint.series(s, j), t: s.name }))).filter((p) => p.y !== null && p.z > 0);
   if (!pts.length) return '';
   const top = Math.max(...pts.map((p) => p.z)), span = (k) => { const v = pts.map((p) => p[k]), lo = Math.min(...v), hi = Math.max(...v), d = (hi - lo || Math.abs(hi) || 1) * 0.3; return [lo - d, hi + d]; }, [ax, bx] = span('x'), [ay, by] = span('y');
-  return `<path fill="none" stroke="currentColor" stroke-opacity=".4" d="M36 14V272H464"/>${pts.map((p) => { const q = p.z / top, R = 48 * (g.sizeBy === 'w' ? q : Math.sqrt(q)), x = 36 + ((p.x - ax) / (bx - ax)) * 428, y = 272 - ((p.y - ay) / (by - ay)) * 258; return `<circle cx="${r(x)}" cy="${r(y)}" r="${r(R)}" fill="${p.c}" fill-opacity=".75"/>${text(x, y + 4, show(p.z), { size: 11, bold: true })}`; }).join('')}`;
+  return `<path fill="none" stroke="currentColor" stroke-opacity=".4" d="M30 12V246H410"/>${pts.map((p) => { const q = p.z / top, R = 46 * (g.sizeBy === 'w' ? q : Math.sqrt(q)), x = 30 + ((p.x - ax) / (bx - ax)) * 380, y = 246 - ((p.y - ay) / (by - ay)) * 234; return `<circle cx="${r(x)}" cy="${r(y)}" r="${r(R)}" fill="${p.c}" fill-opacity=".75"/>${text(x, y + 4, show(p.z), { size: 11, bold: true })}`; }).join('')}`;
 }
 
 function draw(chart, theme, options, alt) {
