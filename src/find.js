@@ -1,5 +1,6 @@
 // Finds every chart in an Office file, says where it is, and compares it with the numbers behind it.
 import { attr, find, kid, parseXml, textOf } from './office/xml.js';
+import { TooBig } from './office/inflate.js';
 import { Package } from './office/package.js';
 import { Workbook, colName } from './office/workbook.js';
 import { parseChart } from './chart.js';
@@ -16,10 +17,10 @@ const relId = (n) => /(?:^|\s)\w+:id\s*=\s*"([^"]*)"/.exec(n.attrs)?.[1];
 /** [{part, where, page, heading}] in reading order, plus how many charts are of a kind nobody but Office can read. */
 export function locate(pkg) {
   const main = pkg.main(), out = [], seen = new Set();
-  let modern = 0;
+  const modern = new Set();
   const add = (from, root, info) => {
     const rels = pkg.rels(from), byId = new Map(rels.map((r) => [r.id, r]));
-    modern += rels.filter((r) => r.type === 'chartEx').length;
+    for (const r of rels) if (r.type === 'chartEx') modern.add(r.path);
     const order = find(root, 'chart').map((c) => byId.get(relId(c))).filter(Boolean), frames = new Map();
     for (const f of [...find(root, 'graphicFrame'), ...find(root, 'inline'), ...find(root, 'anchor')]) { const c = find(f, 'chart')[0], r = c && byId.get(relId(c)); if (r) frames.set(r.path, f); }
     for (const r of [...order, ...rels].filter(isChart)) if (!seen.has(r.path) && pkg.has(r.path)) { seen.add(r.path); out.push({ part: r.path, ...info(frames.get(r.path), out.length) }); }
@@ -52,8 +53,8 @@ export function locate(pkg) {
     add(main, root, (f, n) => ({ where: `chart ${n + 1}`, page: null, heading: '' }));
     for (const c of out) c.heading = headings.get(ids.get(c.part)) ?? '';
   }
-  // Charts reached some other way, for example from a group or a header.
-  for (const p of pkg.names(/^(ppt|xl|word)\/charts\/chart[^/]*\.xml$/)) if (!seen.has(p) && !/^ppt\//i.test(p)) { seen.add(p); out.push({ part: p, where: `chart ${out.length + 1}`, page: null, heading: '' }); }
+  // Charts reached some other way, for example from a header or a slide layout, or through links that are broken.
+  for (const p of pkg.names(/^(ppt|xl|word)\/charts\/chart(?!ex)[^/]*\.xml$/)) if (!seen.has(p) && !modern.has(p)) { seen.add(p); out.push({ part: p, where: /^ppt/i.test(p) ? `chart ${out.length + 1}, not on a slide` : `chart ${out.length + 1}`, page: null, heading: '' }); }
   return Object.assign(out, { modern });
 }
 
@@ -102,11 +103,14 @@ function hiddenData(book, chart) {
 
 const asItem = (c, date1904) => ({ text: c.num !== null && isDateFormat(c.fmt) ? dateText(c.num, c.fmt, date1904) : c.text, num: c.num, fmt: c.fmt });
 
+/** Excel draws text as zero, also the empty text a formula gives back. Blank cells and errors leave a gap. */
+const plotted = (c) => c.num ?? (c.empty || c.error || (c.text === '' && c.formula === null) ? null : 0);
+
 /** Excel redraws a chart from the cells when the file is opened, so the cells win over the stored copy. */
 function fromCells(book, chart) {
   for (const s of chart.all) {
     const v = book.read(s.refs.val, { visible: chart.visibleOnly }), c = book.read(s.refs.cat, { visible: chart.visibleOnly }), n = book.read(s.refs.name);
-    if (v && v.some((x) => x.num !== null) && !v.some((x) => x.unknown)) { s.vals = v.map((x) => x.num); if (s.fmt === 'General') s.fmt = v.find((x) => x.num !== null).fmt; }
+    if (v && v.some((x) => x.num !== null) && !v.some((x) => x.unknown)) { s.vals = v.map(plotted); if (s.fmt === 'General') s.fmt = v.find((x) => x.num !== null).fmt; }
     if (c && c.some((x) => !x.empty) && !c.some((x) => x.unknown) && s.levels < 2 && (!s.vals || c.length === s.vals.length)) { s.cats = c.map((x) => asItem(x, book.date1904)); s.catFmt = c.find((x) => !x.empty).fmt; s.catNumeric = c.some((x) => x.num !== null); }
     if (n && !s.name) s.name = n.map((x) => x.text).join(' ').trim();
     if (s.refs.size && !s.sizes) s.sizes = book.read(s.refs.size)?.map((x) => x.num) ?? null;
@@ -134,14 +138,16 @@ function compare(book, chart) {
 
 export function readCharts(pkg) {
   const places = locate(pkg), charts = [], notes = [];
+  let blind = 0;
   for (const p of places) {
-    const model = parseChart(parseXml(pkg.text(p.part)));
-    if (!model) continue;
+    const xml = pkg.text(p.part), model = parseChart(parseXml(xml));
+    if (!model && /drawing\/2014\/chartex/.test(xml)) { places.modern.add(p.part); continue; }
+    if (!model) { blind++; notes.push(`The chart on ${p.where} is damaged, so it could not be checked.`); continue; }
     let book = places.book ?? null, inside = !!book;
     if (!book && model.external) {
       const r = pkg.rels(p.part).find((x) => x.id === model.external);
       if (r?.external) p.linked = true;
-      else if (r?.path && pkg.has(r.path)) try { book = new Workbook(new Package(pkg.bytes(r.path))); } catch { book = null; }
+      else if (r?.path && pkg.has(r.path)) try { book = new Workbook(new Package(pkg.bytes(r.path))); } catch (e) { if (e instanceof TooBig) throw e; book = null; }
     }
     if (book) try {
       const bare = model.all.some((s) => !s.vals);
@@ -149,12 +155,13 @@ export function readCharts(pkg) {
       if (bare || (inside && !model.pivot)) fromCells(book, model);
       if (!inside) model.differs = compare(book, model);
       if (!model.pivot) { model.leftOut = leftOut(book, model); model.hiddenData = hiddenData(book, model); }
-    } catch (e) { if (e.name === 'RangeError') throw e; }
-    if (!model.all.some((s) => s.vals?.some((v) => v !== null))) { notes.push(`The chart on ${p.where} has no numbers stored in it, so it could not be checked.`); continue; }
+    } catch (e) { if (e instanceof TooBig || e.name === 'RangeError') throw e; }
+    if (!model.all.some((s) => s.vals?.some((v) => v !== null))) { blind++; notes.push(`The chart on ${p.where} has no numbers stored in it, so it could not be checked.`); continue; }
     charts.push({ ...p, title: clip(model.title || p.heading, 80), model });
   }
-  if (places.modern) notes.push(`${places.modern === 1 ? 'One chart uses' : `${places.modern} charts use`} a newer type (waterfall, treemap, funnel, map and so on) that is not checked yet.`);
-  return { charts, notes, found: places.length };
+  const newer = places.modern.size;
+  if (newer) notes.push(`${newer === 1 ? 'One chart uses' : `${newer} charts use`} a newer type (waterfall, treemap, funnel, map and so on) that is not checked yet.`);
+  return { charts, notes, blind, modern: newer };
 }
 
 /** The six accent colours, for series that do not set their own. */

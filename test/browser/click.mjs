@@ -33,5 +33,14 @@ await p.click('.tabs button:has-text("old.ppt")'); assert.match(await p.textCont
 await p.click('.logo'); assert.ok(await p.isVisible('#hero')); ok('back to the start');
 for (const [w, h] of [[320, 640], [390, 844], [768, 1024], [1440, 900]]) { p = await open(PAGE, { viewport: { width: w, height: h } }); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await p.click('text=a dashboard'); await p.waitForSelector('.case'); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `sideways scroll at ${w}`); }
 ok('no sideways scrolling from 320 to 1440 pixels');
+// Hostile files, and a second drop while the first is still being checked
+const { pptx, chartXml } = await import('../helpers.js'), evil = '"><img src=x onerror=pwn()></text><script>pwn()</script>';
+fs.writeFileSync(`${T}evil.pptx`, await pptx([[{ cats: [evil, 'B', 'C'], series: { [evil]: [91, 92, 96], x: [90, 91, 95] }, title: evil }]]));
+fs.writeFileSync(`${T}odd.pptx`, await pptx([[{ series: { S: [10, 20, 30] } }, chartXml({ series: { S: [1, 2, 3] } }).replace(/<c:v>\d+<\/c:v>/g, '')]], { book: null }));
+p = await open(PAGE); await p.evaluate(() => { window.pwned = 0; window.pwn = () => { window.pwned++; }; });
+await p.setInputFiles('#pick', `${T}evil.pptx`); await p.waitForSelector('.case'); assert.equal(await p.locator('#cases img, #cases script').count(), 0); assert.equal(await p.evaluate(() => window.pwned), 0); await grab(p, '.case .link >> nth=0', 'evil.png'); ok('a hostile file stays text');
+await p.setInputFiles('#pick', `${T}odd.pptx`); await p.waitForSelector('text=Not everything could be checked'); ok('an unreadable chart is not called fine');
+await p.evaluate(() => { const f = (n) => ({ name: n, sample: b64(SAMPLES.find((s) => s.name.startsWith(n)).data) }); take([f('quarterly'), f('sales')]); take([f('service')]); }); await p.waitForSelector('.case'); await p.waitForTimeout(600); assert.deepEqual(await p.evaluate(() => files.map((f) => f.file)), ['service']); ok('a second drop replaces the first');
+assert.match(await p.getAttribute('meta[http-equiv]', 'content'), /default-src 'none'.*img-src data: blob:;.*connect-src 'none'/); 
 assert.deepEqual(errors, []); ok('no errors and no requests');
 await b.close();

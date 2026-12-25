@@ -1,7 +1,7 @@
 // Open Packaging: the zip layout shared by Word, Excel and PowerPoint files.
 import { decodeXml } from './bytes.js';
 import { Zip } from './zip.js';
-import { attr } from './xml.js';
+import { attr, tags } from './xml.js';
 
 const norm = (base, target) => {
   if (target.startsWith('/')) return target.slice(1);
@@ -31,9 +31,9 @@ export class Package {
     const p = part === '' ? '_rels/.rels' : relsPath(part);
     if (!this.relCache.has(p)) {
       const list = [];
-      for (const m of this.text(p).matchAll(/<(?:\w+:)?Relationship\s((?:[^>"']|"[^"]*"|'[^']*')*?)\/?>/g)) {
-        const target = attr(m[1], 'Target') ?? '', external = attr(m[1], 'TargetMode') === 'External';
-        list.push({ id: attr(m[1], 'Id'), type: (attr(m[1], 'Type') ?? '').split('/').pop(), target, external, path: external ? null : ((q) => this.zip.key(q) ?? q)(norm(part, target.split('#')[0])) });
+      for (const a of tags(this.text(p), 'Relationship')) {
+        const target = attr(a, 'Target') ?? '', external = attr(a, 'TargetMode') === 'External';
+        list.push({ id: attr(a, 'Id'), type: (attr(a, 'Type') ?? '').split('/').pop(), target, external, path: external ? null : ((q) => this.zip.key(q) ?? q)(norm(part, target.split('#')[0])) });
       }
       this.relCache.set(p, list);
     }

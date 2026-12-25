@@ -137,7 +137,7 @@ npx chartcrime deck.pptx --report check.html   # every chart next to its honest 
 | `--fail-on never` | Report, but always exit with 0 |
 | `--json` | Output for scripts |
 
-It exits with 0 when nothing is misleading, 1 when something is, and 2 when a file could not be checked.
+It exits with 0 when nothing is misleading, 1 when something is, and 2 when a file or a chart could not be read. Newer chart types that are not supported give a warning.
 
 <details>
 <summary>Use it from JavaScript</summary>
@@ -152,7 +152,7 @@ import { check, fix } from 'chartcrime';
 
 const bytes = new Uint8Array(await readFile('deck.pptx'));
 const report = check(bytes, { name: 'deck.pptx', draw: true });
-report.status;                                  // 'crime', 'suspicious', 'clean', 'no-charts' or 'blocked'
+report.status;   // 'crime', 'suspicious', 'clean', 'incomplete', 'no-charts' or 'blocked'
 for (const c of report.charts) console.log(c.where, c.title, c.findings, c.before, c.after); // before and after are SVG
 
 const copy = await fix(bytes);
@@ -191,8 +191,9 @@ npx skills add aijacob/chartcrime
 
 - **On real files:** 6,818 different public Office files with 1,920 different charts, including the test files of Apache POI, LibreOffice, XlsxWriter and python-pptx, and dashboards people had put on GitHub. False alarms found this way were fixed.
 - **On repairs:** 485 charts in 240 of those files were repaired and checked against the official Office Open XML schema. None became less valid, and nothing outside the repaired charts changed.
-- **On broken files:** thousands of randomly damaged files and charts do not crash it.
-- **50 tests** and a browser test that clicks through the page.
+- **On hostile files:** it was attacked before release with files made to hang it, hide a chart, take over a terminal, give orders to a build log, write outside its folder or run code in the web page. What worked was fixed and has a test. See [SECURITY.md](https://github.com/aijacob/chartcrime/blob/main/SECURITY.md).
+- **On broken files:** more than 10,000 randomly damaged files do not crash it.
+- **64 tests** and a browser test that clicks through the page.
 
 You can repeat the survey on any folder with `node scripts/survey.mjs <folder> --list`.
 

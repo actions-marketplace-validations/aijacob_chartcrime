@@ -17,13 +17,15 @@ export class Zip {
     const v = view(bytes), zip = new Zip();
     const end = lastIndexOf(bytes, 'PK\x05\x06');
     if (end < 0) throw new Error('This zip file is damaged: its index is missing');
+    if (end + 22 > bytes.length) throw new Error('This zip file is damaged: its index is cut off');
     let count = v.getUint16(end + 10, true), at = v.getUint32(end + 16, true);
     const size = v.getUint32(end + 12, true);
     if (at === 0xffffffff || count === 0xffff) throw new Error('Zip64 archives are not supported yet');
     // Some files have junk in front of the archive, which shifts every offset.
     const shift = end - size - at;
-    const base = shift > 0 && v.getUint32(at, true) !== 0x02014b50 ? shift : 0;
+    const base = shift > 0 && at + 4 <= bytes.length && v.getUint32(at, true) !== 0x02014b50 ? shift : 0;
     at += base;
+    const seen = new Set();
     let total = 0;
     while (count-- > 0 && at + 46 <= bytes.length && v.getUint32(at, true) === 0x02014b50) {
       const flags = v.getUint16(at + 8, true), nlen = v.getUint16(at + 28, true);
@@ -37,6 +39,10 @@ export class Zip {
       };
       total += e.size;
       if (total > MAX_TOTAL) throw new TooBig('This archive unpacks to more than 2 GB');
+      // Programs disagree about which of two parts with one name counts, so one of them could hide the other.
+      const key = name.toLowerCase();
+      if (seen.has(key) && !name.endsWith('/')) throw new Error('This file holds two parts with the same name');
+      seen.add(key);
       zip.entries.set(name, e);
       at += 46 + nlen + v.getUint16(at + 30, true) + v.getUint16(at + 32, true);
     }
@@ -51,10 +57,7 @@ export class Zip {
     if (!e) return null;
     if (!e.data) {
       if (e.locked) throw new Error('This archive is password protected');
-      const v = view(e.src);
-      if (v.getUint32(e.offset, true) !== 0x04034b50) throw new Error(`Damaged zip entry: ${name}`);
-      const s = e.offset + 30 + v.getUint16(e.offset + 26, true) + v.getUint16(e.offset + 28, true);
-      const raw = e.src.subarray(s, s + e.csize);
+      const raw = this.raw(e);
       if (e.method === 0) e.data = raw;
       else if (e.method === 8) e.data = inflateRaw(raw, e.size, Math.max(e.size, 1024));
       else throw new Error(`Unsupported zip compression in ${name}`);
@@ -72,13 +75,17 @@ export class Zip {
   /** Bytes of an untouched entry exactly as they sit in the original file. */
   raw(e) {
     const v = view(e.src);
-    if (v.getUint32(e.offset, true) !== 0x04034b50) throw new Error(`Damaged zip entry: ${e.name}`);
+    if (e.offset + 30 > e.src.length || v.getUint32(e.offset, true) !== 0x04034b50) throw new Error(`Damaged zip entry: ${e.name}`);
     const s = e.offset + 30 + v.getUint16(e.offset + 26, true) + v.getUint16(e.offset + 28, true);
     return e.src.subarray(s, s + e.csize);
   }
 
   /** Write the archive again. Parts nobody changed are copied over byte for byte. */
   async write() {
+    for (const e of this.entries.values()) {
+      if (e.locked) throw new Error('This file has a locked part, so it cannot be copied safely');
+      if (/^[\\/]|^[a-z]:|(^|[\\/])\.\.([\\/]|$)/i.test(e.name)) throw new Error('This file has a part that points outside of itself, so it was not copied');
+    }
     const parts = [], dir = [];
     let at = 0;
     for (const e of this.entries.values()) {

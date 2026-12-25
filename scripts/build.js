@@ -30,7 +30,7 @@ const ld = JSON.stringify([{ '@context': 'https://schema.org', '@type': 'Softwar
 
 const hash = (s) => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
 // The browser itself blocks every connection: connect-src is 'none', and only these exact scripts may run.
-const csp = `default-src 'none'; script-src ${hash(engine)} ${hash(app)}; worker-src blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'`;
+const csp = `default-src 'none'; script-src ${hash(engine)} ${hash(app)}; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'`;
 let html = text('web/index.html');
 for (const [tag, value] of Object.entries({
   LOGO: text('assets/logo.svg').trim().replace('role="img" aria-label="chartcrime"', 'aria-hidden="true"'), ICON: `data:image/svg+xml,${encodeURIComponent(text('assets/mark.svg').trim())}`, CSP: `<meta http-equiv="Content-Security-Policy" content="${csp}">`,

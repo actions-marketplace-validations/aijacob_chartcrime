@@ -11,7 +11,7 @@ export const percent = (r) => { const p = r * 100; return `${EN(p, p < 0.995 ? 2
 /** "4% more", or "3.2 times" once percentages stop being readable. */
 export const more = (r) => (r >= 2 ? `${times(r)} as much` : `${percent(r - 1)} more`);
 /** Control codes and text direction tricks have no place in a chart label. */
-export const calm = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, ' ');
+export const calm = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff\ufff9-\ufffb]+/g, ' ');
 export const escapeHtml = (s) => calm(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const clip = (s, n = 40) => { const t = calm(s).replace(/\s+/g, ' ').trim(), c = [...t]; return c.length > n ? `${c.slice(0, n - 1).join('').trimEnd()}\u2026` : t; };
 export const quote = (s, n) => `"${clip(s, n)}"`;

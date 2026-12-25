@@ -12,7 +12,7 @@ const shade = (hex, k) => `#${[1, 3, 5].map((i) => Math.max(0, Math.min(255, Mat
 
 const painter = (theme) => {
   const slot = { tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2' };
-  const get = (c) => (!c ? null : c[0] === '#' ? c : theme[slot[c] ?? c] ?? null);
+  const get = (c) => { if (!c || c[0] === '#') return c || null; const k = Object.hasOwn(slot, c) ? slot[c] : c; return Object.hasOwn(theme, k) ? theme[k] : null; };
   const nth = (i) => { const n = i % 6, c = theme[`accent${n + 1}`] ?? FALLBACK[n], turn = Math.floor(i / 6); return turn ? shade(c, turn % 2 ? 0.65 : 1.25) : c; };
   return { series: (s, i) => get(s.colour) ?? nth(i), point: (s, i) => get(s.points.get(i)) ?? nth(i) };
 };

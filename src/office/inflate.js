@@ -10,8 +10,8 @@ const ORDER = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
 export class TooBig extends Error {}
 
 // How much one check may unpack in total. A small file can hold thousands of parts that each stay under
-// the limit for a single part, so the sum counts too. Cleaning has no such limit: it runs after a check.
-const NONE = { bytes: Infinity, nodes: Infinity }, ONE_CHECK = { bytes: 3 * (1 << 30), nodes: 1e7 };
+// the limit for a single part, so the sum counts too.
+const NONE = { bytes: Infinity, nodes: Infinity, points: Infinity }, ONE_CHECK = { bytes: 600 << 20, nodes: 6e6, points: 3e6 };
 let left = { ...NONE };
 export const limited = (fn) => { const old = left; left = { ...ONE_CHECK }; try { return fn(); } finally { left = old; } };
 export const spend = (kind, n) => { if ((left[kind] -= n) < 0) throw new TooBig('This file unpacks to too much'); };

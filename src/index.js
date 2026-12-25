@@ -30,12 +30,12 @@ const kindName = (m) => { const g = m.groups[0], k = { bar: g.horizontal ? 'bar 
 const worstOf = (f) => (f.some((x) => x.level === 'crime') ? 'crime' : f.some((x) => x.level === 'suspicious') ? 'suspicious' : 'clean');
 
 function inspect(pkg, { ignore = [], draw = false } = {}) {
-  const { charts, notes, found } = readCharts(pkg);
+  const { charts, notes, blind, modern } = readCharts(pkg);
   for (const c of charts) c.findings = judge(c.model, ignore);
   neighbours(charts, ignore);
   const palette = draw ? accents(pkg) : null;
   for (const c of charts) { c.findings.sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level)); if (draw) c.pictures = pictures(c, palette); }
-  return { charts, notes, found };
+  return { charts, notes, blind, modern };
 }
 const round = (n) => +n.toPrecision(4);
 const plainFinding = ({ id, level, title, text, fix, factor, fixable, real, drawn }) => ({
@@ -46,24 +46,25 @@ const plainFinding = ({ id, level, title, text, fix, factor, fixable, real, draw
 
 /**
  * Look for misleading charts. Never throws on a bad file: status is then 'blocked' and message says why.
+ * status 'incomplete' means nothing was found, but some charts could not be checked; notes says which.
  * options: name (file name), ignore (ids to skip), draw (add an SVG of every chart, as it is and as it should be)
  */
 export function check(bytes, { name = '', ignore = [], draw = false } = {}) {
-  const none = { type: null, charts: [], notes: [], stats: { charts: 0, crimes: 0, suspicious: 0, tips: 0 } };
+  const none = { type: null, charts: [], notes: [], stats: { charts: 0, unreadable: 0, unsupported: 0, crimes: 0, suspicious: 0, tips: 0 } };
   try {
     return limited(() => {
-      const { pkg, type } = open(bytes, name), { charts, notes, found } = inspect(pkg, { ignore, draw });
-      const all = charts.flatMap((c) => c.findings), count = (l) => all.filter((f) => f.level === l).length;
+      const { pkg, type } = open(bytes, name), { charts, notes, blind, modern } = inspect(pkg, { ignore, draw });
+      const all = charts.flatMap((c) => c.findings), count = (l) => all.filter((f) => f.level === l).length, worst = worstOf(all);
       return {
-        status: !charts.length ? (found || notes.length ? 'blocked' : 'no-charts') : worstOf(all), type,
-        ...(!charts.length && notes.length ? { message: notes[0] } : {}),
+        // A chart nobody could look at must never pass as a clean one.
+        status: worst !== 'clean' ? worst : blind || modern ? 'incomplete' : charts.length ? 'clean' : 'no-charts', type,
         charts: charts.map((c) => ({ where: c.where, title: c.title, kind: kindName(c.model), status: worstOf(c.findings), findings: c.findings.map(plainFinding), ...(c.pictures ?? {}) })),
-        notes, stats: { charts: charts.length, crimes: count('crime'), suspicious: count('suspicious'), tips: count('tip') },
+        notes, stats: { charts: charts.length, unreadable: blind, unsupported: modern, crimes: count('crime'), suspicious: count('suspicious'), tips: count('tip') },
       };
     });
   } catch (e) {
     if (e instanceof TypeError && /Uint8Array/.test(e.message)) throw e;
-    const known = e instanceof Refused || e instanceof TooBig || /^(This|Damaged|Unsupported|Zip64)/.test(e.message);
+    const known = e instanceof Refused || e instanceof TooBig || /^(This|A chart in this|Damaged|Unsupported|Zip64)/.test(e.message);
     return { ...none, status: 'blocked', message: known ? clip(e.message, 200) : 'This file is damaged and could not be read' };
   }
 }

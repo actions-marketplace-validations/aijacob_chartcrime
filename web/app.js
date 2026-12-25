@@ -5,16 +5,22 @@ const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, files = [];
 let now = 0;
 
 /* The checks run in a worker, so a large deck does not freeze the page. */
-let worker = null, jobs = new Map(), count = 0;
-try {
-  worker = new Worker(URL.createObjectURL(new Blob([$('#engine').textContent, `;onmessage=async({data:{id,job,bytes,options}})=>{try{const r=await Chartcrime[job](bytes,options);postMessage({id,r})}catch(e){postMessage({id,error:e.message})}}`], { type: 'text/javascript' })));
-  worker.onmessage = ({ data }) => { const j = jobs.get(data.id); jobs.delete(data.id); data.error ? j.no(new Error(data.error)) : j.ok(data.r); };
-  worker.onerror = () => { worker = null; for (const j of jobs.values()) j.again(); jobs.clear(); };
-} catch { worker = null; }
-const run = (job, bytes, options) => {
-  const here = async () => Chartcrime[job](bytes, options);
-  if (!worker) return here();
-  return new Promise((ok, no) => { const id = ++count; jobs.set(id, { ok, no, again: () => here().then(ok, no) }); worker.postMessage({ id, job, bytes, options }); });
+let worker = null, jobs = new Map(), count = 0, usable = true;
+const CODE = `${$('#engine').textContent};onmessage=async({data:{id,job,bytes,options}})=>{try{const r=await Chartcrime[job](bytes,options);postMessage({id,r})}catch(e){postMessage({id,error:e.message})}}`;
+function start() {
+  if (worker || !usable) return worker;
+  try {
+    worker = new Worker(URL.createObjectURL(new Blob([CODE], { type: 'text/javascript' })));
+    worker.onmessage = ({ data }) => { const j = jobs.get(data.id); jobs.delete(data.id); if (!j) return; data.error ? j.no(new Error(data.error)) : j.ok(data.r); };
+    worker.onerror = () => { stop(); };
+  } catch { usable = false; worker = null; }
+  return worker;
+}
+/** Drops whatever is still running, so one slow file never holds up the next. */
+function stop() { worker?.terminate(); worker = null; for (const j of jobs.values()) j.no(new Error('stopped')); jobs.clear(); }
+const run = async (job, bytes, options) => {
+  if (!start()) return Chartcrime[job](bytes, options);
+  return new Promise((ok, no) => { const id = ++count; jobs.set(id, { ok, no }); worker.postMessage({ id, job, bytes, options }); });
 };
 const save = (data, name, type) => { const a = el('a', { href: URL.createObjectURL(new Blob([data], { type })), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); };
 
@@ -37,18 +43,21 @@ $('.switch').addEventListener('click', (e) => { const v = e.target.dataset?.view
 look('drawn');
 
 /* Files in */
+let turn = 0;
 const base = (n) => n.replace(/\.[^.]+$/, ''), ext = (n) => /\.[^.]+$/.exec(n)?.[0] ?? '';
 async function take(list) {
   const picked = [...list];
   if (!picked.length) return;
-  if (files.length && picked.length) files.length = 0;
+  const mine = ++turn; // a second drop replaces the first, even while that is still being checked
+  stop(); files.length = 0;
   document.body.setAttribute('aria-busy', 'true');
   $('#hero').hidden = true; $('#samples').hidden = true; $('#about').hidden = true; $('#cases').hidden = false; $('#cases').replaceChildren(); $('#verdict').hidden = false;
   $('#verdict').replaceChildren(el('h1', { textContent: 'Measuring the charts' }));
   scrollTo(0, 0);
   for (const f of picked) {
     let bytes = null, r;
-    try { bytes = f.sample ?? new Uint8Array(await f.arrayBuffer()); r = await run('check', bytes, { name: f.name, draw: true }); } catch { r = { status: 'blocked', message: 'This file could not be opened', charts: [], notes: [], stats: { charts: 0, crimes: 0, suspicious: 0, tips: 0 } }; }
+    try { bytes = f.sample ?? new Uint8Array(await f.arrayBuffer()); r = await run('check', bytes, { name: f.name, draw: true }); } catch { r = { status: 'blocked', message: 'This file could not be opened', charts: [], notes: [], stats: { charts: 0, unreadable: 0, unsupported: 0, crimes: 0, suspicious: 0, tips: 0 } }; }
+    if (mine !== turn) return;
     files.push({ file: f.name, bytes, ...r });
   }
   document.body.removeAttribute('aria-busy');
@@ -65,6 +74,7 @@ function headline(f) {
   if (f.status === 'no-charts') return ['No charts in here', 'chartcrime looks at real charts made in PowerPoint, Excel or Word. A chart that was pasted as a picture cannot be measured.'];
   if (bad) return [n === 1 ? 'Guilty' : `Guilty: ${bad} of ${n} charts`, n > 1 && bad === 1 ? 'One chart gives a different picture than its numbers.' : bad === 1 ? 'It gives a different picture than its numbers.' : 'They give a different picture than their numbers.'];
   if (f.status === 'suspicious') return ['Looks suspicious', 'Nothing here is provably wrong, but a reader could easily get the wrong idea.'];
+  if (f.status === 'incomplete') return ['Not everything could be checked', n ? `Nothing misleading in ${n === 1 ? 'the one chart' : `the ${n} charts`} that could be.` : 'So this says nothing about the charts in it.'];
   return ['Not guilty', `${n === 1 ? 'The chart matches its' : `All ${n} charts match their`} own numbers. Whether the numbers are true is not something this can check.`];
 }
 function show(focus) {
@@ -105,7 +115,7 @@ async function mugshot(c, name, file) {
   const inner = (s) => s.replace(/<svg [^>]*>/, '').replace(/<\/svg>$/, ''), H = 1000, top = H - (150 + title.length * 50 + text.length * 36);
   const k = 1.16, y0 = 160 + Math.max(0, (top - 190 - 270 * k) / 2);
   const chart = (s, x0, label, fill) => `<g transform="translate(${x0} ${y0})" color="#1c2b27"><rect x="-14" y="-52" width="${420 * k + 28}" height="${270 * k + 66}" fill="#fff"/><text x="4" y="-20" font-size="24" font-weight="800" fill="${fill}">${label}</text><g transform="scale(${k})">${inner(s)}</g></g>`;
-  const pic = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${H}" viewBox="0 0 1200 ${H}" font-family="Overpass"><style>${font ? `@font-face{font-family:Overpass;src:url(${font});font-weight:100 900}` : ''}</style><rect width="1200" height="${H}" fill="#dfe8e3"/>${Array.from({ length: 15 }, (_, i) => `<path stroke="#bccdc4" stroke-width="2" d="M0 ${i * 64 + 26}H1200"/>`).join('')}<text x="66" y="68" font-size="30" font-weight="800" fill="#1c2b27">${esc(name.length > 62 ? `${name.slice(0, 60)}\u2026` : name)}</text>${chart(c.before, 80, 'As it is drawn', '#b84604')}${chart(c.after, 619, 'By the numbers', '#2f5d50')}<rect y="${top}" width="1200" height="${H - top}" fill="#1c2b27"/>${put(title, top + 74, 46, 900, '#ff7a2e', 50)}${put(text, top + 74 + title.length * 50, 27, 500, '#fff', 36)}<text x="1120" y="${H - 36}" text-anchor="end" font-size="24" font-weight="800" fill="#a9bdb5">chartcrime</text></svg>`;
+  const pic = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${H}" viewBox="0 0 1200 ${H}" font-family="Overpass"><style>${font ? `@font-face{font-family:Overpass;src:url(${font});font-weight:100 900}` : ''}</style><rect width="1200" height="${H}" fill="#dfe8e3"/>${Array.from({ length: 15 }, (_, i) => `<path stroke="#bccdc4" stroke-width="2" d="M0 ${i * 64 + 26}H1200"/>`).join('')}<text x="66" y="68" font-size="30" font-weight="800" fill="#1c2b27">${esc([...name].length > 62 ? `${[...name].slice(0, 60).join('')}\u2026` : name)}</text>${chart(c.before, 80, 'As it is drawn', '#b84604')}${chart(c.after, 619, 'By the numbers', '#2f5d50')}<rect y="${top}" width="1200" height="${H - top}" fill="#1c2b27"/>${put(title, top + 74, 46, 900, '#ff7a2e', 50)}${put(text, top + 74 + title.length * 50, 27, 500, '#fff', 36)}<text x="1120" y="${H - 36}" text-anchor="end" font-size="24" font-weight="800" fill="#a9bdb5">chartcrime</text></svg>`;
   const img = new Image();
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(pic)}`;
   await img.decode();
@@ -122,5 +132,5 @@ addEventListener('dragenter', (e) => { if (hasFiles(e)) { deep++; $('#drop').hid
 addEventListener('dragleave', (e) => { if (hasFiles(e) && --deep <= 0) { deep = 0; $('#drop').hidden = true; } });
 addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
 addEventListener('drop', (e) => { if (!hasFiles(e)) return; e.preventDefault(); deep = 0; $('#drop').hidden = true; take(e.dataTransfer.files); });
-$('.logo').addEventListener('click', (e) => { e.preventDefault(); files.length = 0; $('#hero').hidden = $('#samples').hidden = $('#about').hidden = false; $('#verdict').hidden = $('#cases').hidden = true; scrollTo(0, 0); });
+$('.logo').addEventListener('click', (e) => { e.preventDefault(); turn++; stop(); files.length = 0; $('#hero').hidden = $('#samples').hidden = $('#about').hidden = false; $('#verdict').hidden = $('#cases').hidden = true; scrollTo(0, 0); });
 $('#save-page').addEventListener('click', () => save(PAGE, 'chartcrime.html', 'text/html'));

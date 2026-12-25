@@ -18,6 +18,7 @@ Each file has a `status`:
 - `crime`: a chart gives a different picture than its numbers, and the finding says by how much.
 - `suspicious`: a reader could easily get the wrong idea, but there may be a good reason.
 - `clean`: nothing misleading found. This says nothing about whether the numbers are true.
+- `incomplete`: nothing found, but some charts could not be read. `notes` says which. Say so.
 - `no-charts`: there are no charts, or they are pictures. Say that, not "the charts are fine".
 - `blocked`: the file could not be read. Never describe it as checked.
 
