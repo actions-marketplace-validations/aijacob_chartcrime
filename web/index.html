@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--CSP-->
-<title>chartcrime: find misleading charts in PowerPoint, Excel and Word</title>
-<meta name="description" content="Free misleading chart checker. Drop in a PowerPoint, Excel or Word file and see which charts exaggerate: cut axes, 3-D pies, slices over 100%. Fix them in one click. Nothing is uploaded.">
+<title>Misleading chart checker for PowerPoint, Excel and Word | chartcrime</title>
+<meta name="description" content="Free misleading chart checker. Drop in a PowerPoint, Excel or Word file and see which graphs exaggerate: truncated axes, 3-D pies, slices over 100%. Nothing is uploaded.">
 <link rel="canonical" href="https://aijacob.github.io/chartcrime/">
 <link rel="icon" href="<!--ICON-->">
 <meta name="theme-color" content="#1c2b27">
@@ -13,6 +13,9 @@
 <meta property="og:title" content="chartcrime: is your chart lying?">
 <meta property="og:description" content="Finds misleading charts in PowerPoint, Excel and Word files, shows how much they exaggerate, and saves an honest copy.">
 <meta property="og:image" content="https://aijacob.github.io/chartcrime/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Three bars in a police line-up. The orange one is 5.5% more but drawn 6 times as tall.">
 <meta property="og:url" content="https://aijacob.github.io/chartcrime/">
 <meta name="twitter:card" content="summary_large_image">
 <!--JSONLD-->
@@ -51,8 +54,8 @@
   <div id="about">
     <section class="read">
       <h2>One in ten bar charts is cut, and mostly nobody did it on purpose</h2>
-      <p>When the values are close together, PowerPoint and Excel start the axis above zero by themselves. We ran chartcrime over 1,350 charts from 119 public GitHub projects. Of 820 bar charts, 79 did not start at zero, and in 74 of those the axis had simply been left on automatic. The typical cut made the longest bar look six times larger next to the shortest than it really is.</p>
-      <p>It works on readers, too. In <a href="https://doi.org/10.1016/j.jarmac.2020.10.002">five studies from 2021</a>, 83.5% of people were misled by cut bars. Warning them first helped, but not enough.</p>
+      <p>It is called a truncated axis. When the values are close together, PowerPoint and Excel start the axis above zero by themselves. We ran chartcrime over 1,350 charts from 119 public GitHub projects. Of 820 bar charts, 79 did not start at zero, and in 74 of those the axis had simply been left on automatic. The typical cut made the longest bar look six times larger next to the shortest than it really is.</p>
+      <p>It works on readers, too. In <a href="https://doi.org/10.1016/j.jarmac.2020.10.002">five studies from 2021</a>, 83.5% of people saw the difference between cut bars as bigger than it was. Teaching them about it first did not make the effect go away.</p>
     </section>
     <section>
       <h2>What it catches</h2>
@@ -65,7 +68,7 @@
     </section>
     <section class="read">
       <h2>For the terminal, and for pull requests</h2>
-      <pre><code>npx chartcrime deck.pptx --fix</code></pre>
+      <pre><code>npx github:aijacob/chartcrime deck.pptx --fix</code></pre>
       <p>There is also a GitHub Action, a pre-commit hook and an agent skill. The <a href="https://github.com/aijacob/chartcrime#readme">README</a> has the details.</p>
     </section>
   </div>

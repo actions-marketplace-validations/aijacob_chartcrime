@@ -1,21 +1,71 @@
 {
   "name": "chartcrime",
   "version": "1.0.0",
-  "description": "Find misleading charts in PowerPoint, Excel and Word files: cut axes, 3-D pies, slices that add up to 128%, wrong labels. Then save an honest copy. No AI, no upload.",
+  "description": "Misleading chart checker for PowerPoint, Excel and Word. Finds truncated axes, 3-D pies, slices over 100% and wrong labels, shows how much each graph exaggerates and saves an honest copy. No AI, no upload.",
   "type": "module",
-  "bin": { "chartcrime": "bin/chartcrime.js" },
-  "exports": { ".": "./src/index.js" },
-  "files": ["src", "bin", "skills", "README.md", "LICENSE"],
+  "bin": {
+    "chartcrime": "bin/chartcrime.js"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src",
+    "bin",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "test": "node --test test/rules.test.js test/files.test.js test/fix.test.js test/cli.test.js test/safety.test.js test/attacks.test.js",
     "build": "node scripts/build.js"
   },
-  "engines": { "node": ">=20.12" },
-  "keywords": ["misleading-charts", "chart", "charts", "chart-checker", "chart-linter", "data-visualization", "dataviz", "truncated-axis", "lie-factor", "3d-pie-chart", "pie-chart", "bar-chart", "powerpoint", "excel", "word", "pptx", "xlsx", "docx", "presentation", "slides", "dashboard", "report", "data-literacy", "fact-check", "linter", "cli", "github-action", "pre-commit", "agent-skill", "offline"],
+  "engines": {
+    "node": ">=20.12"
+  },
+  "keywords": [
+    "misleading-charts",
+    "misleading-graphs",
+    "truncated-axis",
+    "truncated-y-axis",
+    "chart-checker",
+    "chart-linter",
+    "lie-factor",
+    "data-visualization",
+    "dataviz",
+    "data-visualization-ethics",
+    "data-literacy",
+    "bar-chart",
+    "pie-chart",
+    "3d-pie-chart",
+    "dual-axis",
+    "powerpoint",
+    "excel",
+    "word",
+    "pptx",
+    "xlsx",
+    "docx",
+    "office",
+    "presentation",
+    "slides",
+    "dashboard",
+    "fact-check",
+    "linter",
+    "cli",
+    "github-action",
+    "pre-commit",
+    "agent-skill",
+    "offline"
+  ],
   "author": "Athul Iyju Jacob <aijacob@oldport.ae> (https://athuliyjujacob.com)",
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/aijacob/chartcrime.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aijacob/chartcrime.git"
+  },
   "bugs": "https://github.com/aijacob/chartcrime/issues",
   "homepage": "https://aijacob.github.io/chartcrime/",
-  "devDependencies": { "esbuild": "^0.25.0" }
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
 }

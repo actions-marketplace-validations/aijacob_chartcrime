@@ -2,25 +2,27 @@
   <a href="https://aijacob.github.io/chartcrime/"><img src="https://raw.githubusercontent.com/aijacob/chartcrime/main/assets/logo.svg" width="340" alt="chartcrime"></a>
 </p>
 
-<h1 align="center">Is your chart lying?</h1>
+<h1 align="center">Misleading chart checker for PowerPoint, Excel and Word</h1>
 
-<p align="center"><b>Find misleading charts in PowerPoint, Excel and Word files, and fix them.</b></p>
+<p align="center"><b>Is your chart lying?</b> chartcrime finds truncated axes, tilted pies and graphs that exaggerate,<br>measures by how much, and saves an honest copy.</p>
 
 <p align="center">
   <a href="https://aijacob.github.io/chartcrime/"><img src="https://img.shields.io/badge/check_a_file_now-ff7a2e?style=for-the-badge" alt="Check a file now"></a>
+  <a href="#what-it-catches"><img src="https://img.shields.io/badge/see_what_it_catches-2f5d50?style=for-the-badge" alt="See what it catches"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/aijacob/chartcrime/actions/workflows/ci.yml"><img src="https://github.com/aijacob/chartcrime/actions/workflows/ci.yml/badge.svg?branch=main" alt="Test status"></a>
   <a href="https://github.com/aijacob/chartcrime/releases/latest"><img src="https://img.shields.io/github/v/release/aijacob/chartcrime?color=2f5d50" alt="Latest release"></a>
-  <a href="https://www.npmjs.com/package/chartcrime"><img src="https://img.shields.io/npm/v/chartcrime?color=2f5d50" alt="npm version"></a>
   <a href="https://github.com/aijacob/chartcrime/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-2f5d50" alt="MIT licence"></a>
-  <a href="https://github.com/aijacob/chartcrime/blob/main/package.json"><img src="https://img.shields.io/badge/runtime_dependencies-0-2f5d50" alt="No runtime dependencies"></a>
+  <img src="https://img.shields.io/badge/runtime_dependencies-0-2f5d50" alt="No runtime dependencies">
+  <img src="https://img.shields.io/badge/uploads-none-2f5d50" alt="Nothing is uploaded">
 </p>
 
 <p align="center">
+  <a href="#try-it">Try it</a> &nbsp;|&nbsp;
   <a href="#what-it-catches">What it catches</a> &nbsp;|&nbsp;
-  <a href="#fixing">Fixing</a> &nbsp;|&nbsp;
+  <a href="#fix-a-misleading-chart">Fix a chart</a> &nbsp;|&nbsp;
   <a href="#command-line">Command line</a> &nbsp;|&nbsp;
   <a href="#github-action">GitHub Action</a> &nbsp;|&nbsp;
   <a href="#agent-skill">Agent skill</a> &nbsp;|&nbsp;
@@ -29,22 +31,27 @@
 
 ![Three bars standing in a police line-up. As PowerPoint draws them, Old Port at 96% is six times as tall as Harbour Co at 91%. By the numbers they are nearly the same height.](https://raw.githubusercontent.com/aijacob/chartcrime/main/assets/demo.gif)
 
-**chartcrime is a free, open source checker for misleading charts.** It reads the charts inside PowerPoint, Excel and Word files, compares how each one is drawn with its own numbers, and tells you what is exaggerated and by how much. Then it saves an honest copy. It uses geometry, not AI, so the same file always gets the same answer. Your file never leaves your device.
+**chartcrime is a free, open source tool that checks charts and graphs for misleading design.** It reads the charts inside PowerPoint, Excel and Word files, compares how each one is drawn with its own numbers, and tells you what is exaggerated and by how much. Then it saves an honest copy.
 
-## One in ten bar charts is cut, and mostly nobody did it on purpose
+- **Works on real files:** `.pptx`, `.xlsx`, `.docx` and their macro and template versions
+- **21 checks**, 7 of them with a repair that never changes a number
+- **Geometry, not AI**, so the same file always gets the same answer
+- **Private:** your file never leaves your device, and there is nothing to sign up for
 
-Leave the axis on automatic, and PowerPoint and Excel start it above zero whenever the values are close together. A small lead turns into a landslide, and you never chose it.
+## One in ten bar charts has a truncated axis, and mostly nobody did it on purpose
+
+A truncated y-axis starts above zero, so a small difference looks huge. Leave the axis on automatic, and PowerPoint and Excel start it above zero whenever the values are close together. A small lead turns into a landslide, and you never chose it.
 
 chartcrime was run over 1,350 charts from 119 public GitHub projects:
 
-| | |
+| What was counted | Result |
 | --- | --- |
 | Bar charts | 820 |
-| Not starting at zero | 79 |
+| Bar charts that do not start at zero | 79 (9.6%) |
 | Of those, cut by Office itself | 74 |
 | How much longer the longest bar looked next to the shortest, in the middle case | 6 times |
 
-It works on readers. In [five studies from 2021](https://doi.org/10.1016/j.jarmac.2020.10.002), 83.5% of people were misled by cut bars, and warning them first did not make the effect go away.
+It works on readers. In [five studies from 2021](https://doi.org/10.1016/j.jarmac.2020.10.002), 83.5% of people saw the difference between truncated bars as bigger than it was, and teaching them about it first did not make the effect go away.
 
 ## Try it
 
@@ -53,7 +60,7 @@ It works on readers. In [five studies from 2021](https://doi.org/10.1016/j.jarma
 **In a terminal:**
 
 ```bash
-npx chartcrime deck.pptx
+npx github:aijacob/chartcrime deck.pptx
 ```
 
 ```text
@@ -75,33 +82,33 @@ deck.pptx  guilty: 5 crimes in 5 charts
 
 ![Six charts, each as it is drawn and by the numbers: a 3-D pie that adds up to 128%, uneven years, a pie that includes its total, stacked lines, an upside-down axis and a typed label.](https://raw.githubusercontent.com/aijacob/chartcrime/main/assets/catches.png)
 
-| | Fixed for you |
-| --- | --- |
-| **Bars or areas that do not start at zero**, set by hand or by Office | Yes |
-| **3-D pies, bars and cones** | Yes |
-| **Slices that do not add up to 100%** | |
-| **A pie with its own total as a slice**, or with negative numbers | |
-| **Lines stacked on top of each other**, so 80 is drawn at 1,200 | Yes |
-| **An axis that runs upside down** | Yes |
-| **Time that runs backwards** | |
-| **Uneven years drawn at even spacing** | |
-| **A typed label that disagrees with its bar** | |
-| **Old numbers**: the slide shows something else than its own data sheet | |
-| **Two axes in one unit with different scales** | When both are the same kind of chart |
-| **Bubbles sized by width**, so 4 times as much looks like 16 | Yes |
-| **Values that run off the end of the axis** | Yes |
-| **Bars on a logarithmic axis** | |
-| **Hidden rows, and newer rows the chart leaves out** | |
-| **Look-alike charts on one slide with different scales** | |
+| Problem | How it misleads | Repaired |
+| --- | --- | :---: |
+| **Truncated axis** | Bars or areas start above zero, set by hand or by Office, so a small lead looks like a landslide | Yes |
+| **3-D pie, bar and cone charts** | The tilt makes front slices look bigger than back ones | Yes |
+| **Pie chart over or under 100%** | 52% is drawn as 41% of the circle | |
+| **Total as a slice** | The total row slipped into the pie, so every real slice is half its size. Negative slices are caught too | |
+| **Stacked line chart** | Lines are added on top of each other, so 80 is drawn at 1,200 | Yes |
+| **Inverted axis** | The scale runs upside down, so a fall looks like growth | Yes |
+| **Reversed timeline** | The newest year is on the left, so growth looks like decline | |
+| **Uneven time intervals** | Ten years take as much room as one | |
+| **Wrong data label** | Somebody typed 1,920 on a bar that is 1,402 | |
+| **Outdated chart** | The slide shows other numbers than its own data sheet | |
+| **Dual axis chart** | Two scales for one unit, so the same height means different things | Same chart type only |
+| **Bubble chart sized by width** | 4 times as much covers 16 times the area | Yes |
+| **Clipped values** | The largest value runs off the end of the axis | Yes |
+| **Logarithmic scale** | Bars lose their meaning, and lines need a note that says so | |
+| **Hidden or missing rows** | The chart skips hidden rows, or newer rows right below its range | |
+| **Mismatched small multiples** | Look-alike charts on one slide with different scales | |
 
 There are three levels. A **crime** gives a different picture than its numbers, and the finding says by how much. **Suspicious** means a reader could easily get the wrong idea, but there may be a good reason. **Tips** are small things, shown with `--tips`.
 
 It knows the usual exceptions: rankings may run upside down, an index may be measured from 100, a line may be zoomed in, charts in Arabic and Hebrew may run from right to left, and half a speedometer is invisible on purpose.
 
-## Fixing
+## Fix a misleading chart
 
 ```bash
-npx chartcrime deck.pptx --fix     # writes deck-honest.pptx
+npx github:aijacob/chartcrime deck.pptx --fix   # writes deck-honest.pptx
 ```
 
 The copy changes how a chart is drawn and never what it says. Every number, label, colour and slide stays, parts of the file that need no repair are copied byte for byte, and your original is not touched.
@@ -119,12 +126,12 @@ What is left over needs you, because the data or the wording has to change. Slic
 
 ## Command line
 
-Needs Node 20.12 or newer. There is nothing else to install.
+Needs Node 20.12 or newer. There is nothing else to install. The examples below run it straight from this repository.
 
 ```bash
-npx chartcrime deck.pptx report.docx           # check some files
-npx chartcrime ./reports                       # check a folder
-npx chartcrime deck.pptx --report check.html   # every chart next to its honest version
+npx github:aijacob/chartcrime deck.pptx report.docx           # check some files
+npx github:aijacob/chartcrime ./reports                       # check a folder
+npx github:aijacob/chartcrime deck.pptx --report check.html   # every chart next to its honest version
 ```
 
 | Option | What it does |
@@ -143,7 +150,7 @@ It exits with 0 when nothing is misleading, 1 when something is, and 2 when a fi
 <summary>Use it from JavaScript</summary>
 
 ```bash
-npm install chartcrime
+npm install github:aijacob/chartcrime
 ```
 
 ```js
@@ -212,13 +219,25 @@ You can repeat the survey on any folder with `node scripts/survey.mjs <folder> -
 
 Open the [web app](https://aijacob.github.io/chartcrime/) and choose the PowerPoint, Excel or Word file it is in. Every chart that does not match its own numbers is shown next to an honest version, with the difference measured.
 
-### Why does my PowerPoint or Excel chart not start at zero?
+### What is a truncated axis?
 
-If the axis is on automatic and the smallest value is at least five sixths of the largest, Office starts the axis above zero by itself. Right-click the axis, choose Format Axis and set Minimum to 0, or let `--fix` do it for the whole file.
+An axis that does not start at zero. In a bar chart the length of the bar is the message, so cutting off the bottom changes the message: 96% against 91% can look 6 times as large.
+
+### Why does my Excel or PowerPoint chart not start at zero?
+
+If the axis is on automatic and the smallest value is at least five sixths of the largest, Office starts the axis above zero by itself.
+
+### How do I make the y-axis start at zero in Excel or PowerPoint?
+
+Right-click the axis, choose Format Axis and set Minimum to 0. To do it for every chart in a file at once, run chartcrime with `--fix` or use the "Save an honest copy" button in the web app.
 
 ### Is it always wrong when an axis does not start at zero?
 
 No. Bars and areas need a zero, because their length is the message. A line shows change, so it can start anywhere, as long as readers notice.
+
+### What makes a graph misleading?
+
+Mostly one of five things: an axis that does not start at zero, 3-D effects, a pie that does not add up to 100%, time steps of different length drawn at the same distance, or two scales in one picture. chartcrime checks for all of them.
 
 ### What is wrong with 3-D pie charts?
 
@@ -227,6 +246,14 @@ The tilt squashes the slices at the back, and the rim adds colour to the ones at
 ### What is a lie factor?
 
 Edward Tufte's name for how much a chart exaggerates: the size of the effect in the picture divided by the size of the effect in the data. chartcrime reports the same idea in plain words, "5.5% more, but drawn 6 times as tall".
+
+### Can it check a chart in a PDF or a screenshot?
+
+No. Those only hold a picture of the chart, and guessing numbers from a picture is unreliable. Check the file the chart was made in.
+
+### Is my presentation uploaded anywhere?
+
+No. The web app runs inside the page on your device, and the page is blocked from making any connection. The command line tool makes no network requests either.
 
 ### Is there something similar?
 

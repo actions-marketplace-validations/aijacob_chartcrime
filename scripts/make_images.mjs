@@ -37,8 +37,13 @@ const open = async (width, height, scale = 1) => { const p = await (await b.newC
 // 4. The social preview
 {
   const p = await open(1280, 640), logo = readFileSync(out('assets/logo.svg'), 'utf8');
-  await p.evaluate((logo) => { document.querySelector('nav').remove(); document.querySelector('.ask').innerHTML = `<div class="brand">${logo}</div><h1>Is your chart lying?</h1><p>Finds misleading charts in PowerPoint, Excel and Word files. Then fixes them.</p>`; document.querySelector('.floor').innerHTML = '<p><b>github.com/aijacob/chartcrime</b></p>'; }, logo);
-  await p.addStyleTag({ content: 'main,footer,figcaption{display:none!important}.wall{height:548px;padding:0 70px!important}.hero{height:100%;grid-template-columns:1.12fr 1fr!important;gap:40px!important}.ask{padding:0 0 46px!important;gap:26px!important}.brand svg{height:74px;display:block}.ask h1{font-size:98px!important}.ask p{font-size:27px;line-height:1.35;max-width:19em}.stage{margin-right:70px!important}.who{width:92px!important}.marks{font-size:22px!important;right:-72px!important;width:64px!important}.board{font-size:26px!important;top:calc(100% + 13px)!important}.board small{font-size:17px!important}.floor{height:92px;padding:0 70px!important;display:flex}.floor p{font-size:24px}' });
+  await p.evaluate((logo) => {
+    document.querySelector('nav').remove();
+    document.querySelector('.ask').innerHTML = `<div class="brand">${logo}</div><h1>Is your chart lying?</h1><p>Finds misleading charts in PowerPoint, Excel and Word. Then fixes them.</p>`;
+    document.querySelector('.stage').insertAdjacentHTML('beforeend', '<div class="tell"><b>5.5% more.</b><br>Drawn 6 times as tall.</div>');
+    document.querySelector('.floor').innerHTML = '<p><b>github.com/aijacob/chartcrime</b></p>';
+  }, logo);
+  await p.addStyleTag({ content: 'main,footer,figcaption{display:none!important}.wall{height:548px;padding:0 64px!important;background-size:620px 100%;background-repeat:no-repeat;background-position:right top}.hero{height:100%;grid-template-columns:1.1fr 1fr!important;gap:28px!important}.ask{padding:0 0 40px!important;gap:26px!important}.ask>*{background:none!important;box-shadow:none!important}.brand svg{height:78px;display:block}.ask h1{font-size:104px!important}.ask p{font-size:29px;line-height:1.35;max-width:18em}.stage{margin-right:70px!important}.who{width:92px!important}.marks{font-size:22px!important;right:-72px!important;width:64px!important}.board{font-size:26px!important;top:calc(100% + 13px)!important}.board small{font-size:17px!important}.floor{height:92px;padding:0 64px!important;display:flex}.floor p{font-size:25px}.tell{position:absolute;left:-14px;top:92px;background:#1c2b27;color:#fff;font-size:27px;line-height:1.25;padding:18px 22px 13px;border-radius:4px;white-space:nowrap}.tell b{color:#ff7a2e;font-weight:900;font-size:34px}.tell::after{content:"";position:absolute;left:100%;top:50%;border:13px solid transparent;border-left-color:#1c2b27;transform:translateY(-50%)}' });
   await p.waitForTimeout(900); await p.screenshot({ path: out('docs/social.png') });
 }
 await b.close();

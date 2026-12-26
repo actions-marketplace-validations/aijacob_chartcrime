@@ -10,7 +10,7 @@ It compares how each chart is drawn with the chart's own numbers. Geometry, not 
 ## Run it
 
 ```bash
-npx --yes chartcrime <file or folder> --json
+npx --yes github:aijacob/chartcrime <file or folder> --json
 ```
 
 Each file has a `status`:
@@ -27,7 +27,7 @@ Each finding has `title`, `text` (the measurement), `fix` and `fixable`. `charts
 ## Then
 
 - **In a file you made:** fix the chart in the code that made it, then run the check again. A bar chart from python-pptx, openpyxl or XlsxWriter needs its axis minimum set to 0, because Office cuts the axis by itself when the values are close together.
-- **In the user's file:** list what was found, with the numbers. Repair it only when they ask: `npx --yes chartcrime <file> --fix` writes `<name>-honest.<ext>` next to it and leaves the original alone.
+- **In the user's file:** list what was found, with the numbers. Repair it only when they ask: `npx --yes github:aijacob/chartcrime <file> --fix` writes `<name>-honest.<ext>` next to it and leaves the original alone.
 - What `--fix` leaves over needs a decision about data or wording, for example slices that add up to 128%. Say what the options are and let the user choose.
 - Bars need a zero, lines do not. Do not "fix" a zoomed line chart unless asked.
 
