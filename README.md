@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/aijacob/chartcrime/actions/workflows/ci.yml"><img src="https://github.com/aijacob/chartcrime/actions/workflows/ci.yml/badge.svg?branch=main" alt="Test status"></a>
-  <a href="https://github.com/aijacob/chartcrime/releases/latest"><img src="https://img.shields.io/github/v/release/aijacob/chartcrime?color=2f5d50" alt="Latest release"></a>
+  <a href="https://www.npmjs.com/package/chartcrime"><img src="https://img.shields.io/npm/v/chartcrime?color=2f5d50" alt="Latest version on npm"></a>
   <a href="https://github.com/aijacob/chartcrime/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-2f5d50" alt="MIT licence"></a>
   <img src="https://img.shields.io/badge/runtime_dependencies-0-2f5d50" alt="No runtime dependencies">
   <img src="https://img.shields.io/badge/uploads-none-2f5d50" alt="Nothing is uploaded">
@@ -60,7 +60,7 @@ It works on readers. In [five studies from 2021](https://doi.org/10.1016/j.jarma
 **In a terminal:**
 
 ```bash
-npx github:aijacob/chartcrime deck.pptx
+npx chartcrime deck.pptx
 ```
 
 ```text
@@ -108,7 +108,7 @@ It knows the usual exceptions: rankings may run upside down, an index may be mea
 ## Fix a misleading chart
 
 ```bash
-npx github:aijacob/chartcrime deck.pptx --fix   # writes deck-honest.pptx
+npx chartcrime deck.pptx --fix     # writes deck-honest.pptx
 ```
 
 The copy changes how a chart is drawn and never what it says. Every number, label, colour and slide stays, parts of the file that need no repair are copied byte for byte, and your original is not touched.
@@ -126,12 +126,12 @@ What is left over needs you, because the data or the wording has to change. Slic
 
 ## Command line
 
-Needs Node 20.12 or newer. There is nothing else to install. The examples below run it straight from this repository.
+Needs Node 20.12 or newer. There is nothing else to install.
 
 ```bash
-npx github:aijacob/chartcrime deck.pptx report.docx           # check some files
-npx github:aijacob/chartcrime ./reports                       # check a folder
-npx github:aijacob/chartcrime deck.pptx --report check.html   # every chart next to its honest version
+npx chartcrime deck.pptx report.docx           # check some files
+npx chartcrime ./reports                       # check a folder
+npx chartcrime deck.pptx --report check.html   # every chart next to its honest version
 ```
 
 | Option | What it does |
@@ -150,7 +150,7 @@ It exits with 0 when nothing is misleading, 1 when something is, and 2 when a fi
 <summary>Use it from JavaScript</summary>
 
 ```bash
-npm install github:aijacob/chartcrime
+npm install chartcrime
 ```
 
 ```js
