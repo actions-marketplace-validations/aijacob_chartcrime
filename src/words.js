@@ -1,13 +1,16 @@
 // Turning measurements into sentences.
 const EN = (n, d) => n.toLocaleString('en-US', { maximumFractionDigits: d });
+/** The number in a cell or an attribute, or null. Held at 1e200, because past that the arithmetic overflows. */
+export const number = (s) => { const n = s === undefined || s === null || String(s).trim() === '' ? NaN : +s; return Number.isFinite(n) ? Math.min(1e200, Math.max(-1e200, n)) : null; };
 export const show = (n, fmt = '') => {
   const f = (fmt || '').replace(/"[^"]*"|\\./g, '');
-  if (/%/.test(f)) return `${EN(n * 100, Math.abs(n) < 0.1 ? 2 : 1)}%`;
+  if (/%/.test(f) && Math.abs(n) < 1e13) return `${EN(n * 100, Math.abs(n) < 0.1 ? 2 : 1)}%`;
   const a = Math.abs(n);
+  if (a >= 1e15) return n.toExponential(1).replace('.0e', 'e').replace('+', '');
   return EN(n, a >= 1000 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 4);
 };
 export const times = (r) => (!Number.isFinite(r) || r > 1000 ? 'over 1,000 times' : `${EN(r, r < 9.95 ? 1 : 0)} times`);
-export const percent = (r) => { const p = r * 100; return `${EN(p, p < 0.995 ? 2 : p < 9.95 ? 1 : 0)}%`; };
+export const percent = (r) => { const p = r * 100; if (p >= 1e9) return 'over 1,000,000,000%'; return `${EN(p, p < 0.995 ? 2 : p < 9.95 ? 1 : 0)}%`; };
 /** "4% more", or "3.2 times" once percentages stop being readable. */
 export const more = (r) => (r >= 2 ? `${times(r)} as much` : `${percent(r - 1)} more`);
 /** Control codes and text direction tricks have no place in a chart label. */

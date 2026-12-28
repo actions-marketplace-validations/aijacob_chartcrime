@@ -7,15 +7,45 @@
 - [Web app](https://aijacob.github.io/chartcrime/): drop in a file and see every misleading chart next to its honest version
 - [Source and documentation](https://github.com/aijacob/chartcrime): command line tool, GitHub Action, pre-commit hook and agent skill
 
+## What it finds
+
+22 checks, 9 of them with a repair that never changes a number:
+
+- `cut-axis`: Bars or areas on an axis that does not start at zero (repaired)
+- `clipped`: Values that run off the end of the axis (repaired)
+- `flipped`: A value axis that runs upside down (repaired)
+- `blank-as-zero`: Missing values that a line draws as zero (repaired)
+- `backwards-time`: Time that runs from right to left (repaired)
+- `uneven-time`: Uneven time gaps drawn at even spacing
+- `stacked-lines`: Lines stacked on top of each other (repaired)
+- `log-scale`: Bars or areas on a logarithmic axis, or lines on one that is not labelled
+- `three-d`: 3-D effects that change how big things look (repaired)
+- `bubble-width`: Bubbles sized by width, so areas grow with the square (repaired)
+- `pie-total`: Pie slices that do not add up to 100%
+- `total-slice`: A pie that includes its own total as a slice
+- `negative-slice`: Negative numbers in a pie
+- `crowded-pie`: A pie with too many slices to compare
+- `two-scales`: Two value axes with different scales (repaired)
+- `uneven-neighbours`: Charts on one slide that look alike but use different scales
+- `fake-label`: A typed label that disagrees with the value it sits on
+- `old-numbers`: A chart that shows other numbers than its own data sheet
+- `left-out`: Rows next to the charted range that the chart leaves out
+- `hidden-rows`: Hidden rows or columns that the chart skips
+- `no-scale`: No axis numbers and no labels
+- `zoomed-line`: A line chart zoomed in on a small change
+
 ## Questions it answers
 
 - How do I check if a chart is misleading? Drop the PowerPoint, Excel or Word file on this page. chartcrime reads the numbers stored in every chart, works out how the chart draws them, and lists each chart where the two do not match, with the honest version next to it.
 - What is a truncated axis? An axis that does not start at zero. In a bar chart the length of the bar is the message, so cutting off the bottom changes the message: 96% against 91% can look 6 times as large.
 - Why does my PowerPoint or Excel chart not start at zero, and how do I fix it? If you leave the axis on automatic and the smallest value is at least five sixths of the largest, Office starts the axis above zero by itself. To change it, right-click the axis, choose Format Axis and set Minimum to 0. chartcrime can do it for a whole deck at once.
 - Is it always wrong when an axis does not start at zero? No. Bars and areas need a zero, because their length is the message. A line shows change, so it can start anywhere, as long as readers notice. chartcrime only gives a tip for lines.
+- Why does my line chart drop to zero? Because empty cells are set to be drawn as zero, or because a cell holds text such as "n/a". Right-click the chart, choose Select Data, then Hidden and Empty Cells, and pick Gaps. In a formula, return NA() when there is no value yet. chartcrime finds these lines and turns the false zero into a gap.
+- How do I put the dates in an Excel or PowerPoint chart in the right order? Sort the data from oldest to newest. If you cannot touch the data, right-click the date axis, choose Format Axis and tick "Categories in reverse order", then let the other axis cross "At maximum category" so its numbers stay on the left. chartcrime does both steps for you.
 - What makes a graph misleading? Mostly one of five things: an axis that does not start at zero, 3-D effects, a pie that does not add up to 100%, time steps of different length drawn at the same distance, or two scales in one picture. chartcrime checks for all of them.
-- Does it change my numbers? Never. The honest copy changes how a chart is drawn: the start of the axis, 3-D effects, stacked lines, bubble sizes. Every number, label and colour stays, and your original file is not touched.
+- Does it change my numbers? Never. The honest copy changes how a chart is drawn: where an axis starts and which way it runs, 3-D effects, stacked lines, false zeros, bubble sizes. Every number, label and colour stays, and your original file is not touched.
 - Does it work with Google Sheets, LibreOffice or WPS files? Yes, once they are saved as .xlsx, .pptx or .docx. The test files included charts saved by Google Sheets, LibreOffice, ONLYOFFICE and WPS. Every program picks its own automatic axis, so chartcrime shows the chart as Microsoft Office would draw it.
+- Can I check a chart that ChatGPT, Copilot or Gemini made? Yes, if you have it as a PowerPoint, Excel or Word file. The libraries that AI assistants use leave the axis on automatic unless they are told not to, so it is worth a look. If you only got a picture, ask for the file.
 - Can it check a chart in a PDF, a screenshot or a photo? No. Those only hold a picture of the chart, and guessing numbers from a picture is unreliable. Check the file the chart was made in.
 - Is my file uploaded? No. The check runs inside this page on your device, and the page is blocked from making any connection. You can save it and use it without internet.
 - Does it use AI? No. It is geometry and arithmetic, so the same file always gets the same answer, and every finding shows the numbers behind it.

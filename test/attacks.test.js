@@ -56,6 +56,11 @@ test('names every JavaScript object has are only names', async () => {
     assert.equal(r.status, 'crime'); assert.match(r.charts[0].findings[0].text, new RegExp(`&${w};`)); assert.doesNotMatch(r.charts[0].before, /function|\[object/);
   }
 });
+test('a number format called constructor', async () => {
+  const z = Zip.read(await xlsx([['', 'S'], ['A', 91], ['B', 92], ['C', 96]], { series: { S: [91, 92, 96] } }));
+  z.set('xl/styles.xml', '<styleSheet><cellXfs><xf numFmtId="constructor"/></cellXfs></styleSheet>');
+  assert.equal(check(await z.write()).status, 'crime');
+});
 test('nothing in a file is fetched or expanded', async () => {
   const r = check(await make((x) => x.replace('?>', '?><!DOCTYPE x [<!ENTITY a SYSTEM "file:///etc/passwd"><!ENTITY b "&a;&a;">]>').replace('<c:v>A</c:v>', '<c:v>&a;&b;</c:v>')));
   assert.match(r.charts[0].findings[0].text, /"&a;&b;"/);

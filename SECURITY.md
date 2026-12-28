@@ -5,7 +5,7 @@ chartcrime opens files from other people, so it treats every one as hostile. It 
 What that means in practice, with tests in `test/attacks.test.js` and `test/browser`:
 
 - **Time and memory:** every file is read once from start to end, and unpacked size, parts, series and points are limited.
-- **Hiding:** a chart that cannot be read is reported and never counted as clean. Two parts with one name are refused, because programs disagree about which one counts.
+- **Hiding:** a chart that cannot be read is reported and never counted as clean. Two parts with one name, or two indexes that disagree, are refused, because programs differ about which one counts.
 - **Terminals and build logs:** control codes and GitHub workflow commands in labels and file names are made harmless.
 - **Writing:** copies and reports never replace a file unless you ask with `--force`, are never written through a shortcut, and keep the permissions of the original.
 - **The web page:** text from a file is never treated as markup, and the page cannot load or send anything.

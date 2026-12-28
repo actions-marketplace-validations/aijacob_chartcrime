@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { check } from '../src/index.js';
-import { chartXml, pptx, xlsx } from './helpers.js';
+import { check, fix } from '../src/index.js';
+import { chartXml, pptx, xlsx, zip64 } from './helpers.js';
 
 const sample = (n) => new Uint8Array(readFileSync(new URL(`../samples/${n}`, import.meta.url)));
 const found = (r) => r.charts.map((c) => [c.where, c.findings.filter((f) => f.level !== 'tip').map((f) => f.id)]);
@@ -32,6 +32,10 @@ test('Excel charts are read from the cells, not from the stored copy', async () 
   assert.deepEqual(found(r), [['sheet "Sheet1", at D5', ['cut-axis']]]);
   assert.deepEqual(found(check(await xlsx([['', 'Sales'], ['A', 91], ['B', 92], ['C', 96]], { series: { Sales: [1, 2, 3] }, bare: true })))[0][1], ['cut-axis']);
 });
+test('text in a cell is drawn as zero', async () => {
+  const f = check(await xlsx([['', 'Sales'], ['A', 40], ['B', 'n/a'], ['C', 60]], { tag: 'lineChart', series: { Sales: [40, 0, 60] } })).charts[0].findings.filter((x) => x.level !== 'tip');
+  assert.deepEqual(f.map((x) => [x.id, x.title, x.fixable]), [['blank-as-zero', 'Text drawn as zero', false]]); assert.match(f[0].fix, /=NA\(\)/);
+});
 test('rows next door that were forgotten', async () => {
   const head = ['', 'Sales'], rows = [['2020', 10], ['2021', 20], ['2022', 30], ['2023', 40], ['2024', 50]], chart = { cats: ['2020', '2021', '2022'], series: { Sales: [10, 20, 30] }, rows: [2, 4] };
   const f = check(await xlsx([head, ...rows], chart)).charts[0].findings;
@@ -51,6 +55,12 @@ test('pivot charts are taken as they were stored, without the totals', async () 
 test('other prefixes and strict files are understood', async () => {
   const x = chartXml({ series: { Score: [91, 92, 96] } }).replace(/<(\/?)c:/g, '<$1ns0:').replace('xmlns:c=', 'xmlns:ns0=');
   assert.deepEqual(found(check(await pptx([[x]]))), [['slide 1', ['cut-axis']]]);
+});
+test('zip64 files are read and repaired, and two indexes that disagree are refused', async () => {
+  const b = await pptx([[{ series: { Score: [91, 92, 96] } }]]), long = zip64(b);
+  assert.equal(check(long).status, 'crime'); assert.equal(check((await fix(long)).bytes).status, 'clean');
+  const end = b.length - 22, other = zip64(b); other.set(b.subarray(end + 8, end + 20), other.length - 14); // the short index now points somewhere else
+  assert.match(check(other).message, /two different indexes/);
 });
 test('drawings come as plain SVG', () => {
   for (const c of check(sample('quarterly-review.pptx'), { draw: true }).charts) { assert.match(c.before, /^<svg [^>]*viewBox/); assert.equal(!!c.after, c.findings.some((f) => f.level === 'crime')); assert.doesNotMatch(c.before + (c.after ?? ''), /NaN|undefined|Infinity|<script/); }

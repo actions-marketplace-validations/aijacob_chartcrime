@@ -47,6 +47,10 @@ test('folders', async () => {
   const b = await pptx([[{ series: { S: [91, 92, 96] } }]]); for (const p of ['node_modules/x.pptx', 'a/y.pptx', '~$z.pptx']) writeFileSync(join(d, p), b);
   writeFileSync(join(d, 'notes.txt'), 'hi'); const r = JSON.parse(run([d, '--json']).out); assert.equal(r.length, 1); assert.ok(existsSync(join(d, 'a/y.pptx')));
 });
+test('a file named twice is checked once', async () => {
+  const d = dir(), f = join(d, 'a.pptx'); writeFileSync(f, await pptx([[{ series: { S: [91, 92, 96] } }]]));
+  assert.equal(JSON.parse(run([f, d, join(d, '.', 'a.pptx'), '--json']).out).length, 1); assert.match(run([f]).out, /--fix can repair this in a copy/);
+});
 test('GitHub annotations cannot be forged by a file', async () => {
   const d = dir(), f = join(d, 'x.pptx'); writeFileSync(f, await pptx([[{ cats: ['A', 'B', '::error::pwned\n::stop-commands::x'], series: { S: [91, 92, 96] } }]]));
   const r = run([f], { env: { GITHUB_ACTIONS: 'true' } }), lines = r.out.split('\n').filter((l) => l.startsWith('::'));

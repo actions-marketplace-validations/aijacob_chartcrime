@@ -41,6 +41,8 @@ p = await open(PAGE); await p.evaluate(() => { window.pwned = 0; window.pwn = ()
 await p.setInputFiles('#pick', `${T}evil.pptx`); await p.waitForSelector('.case'); assert.equal(await p.locator('#cases img, #cases script').count(), 0); assert.equal(await p.evaluate(() => window.pwned), 0); await grab(p, '.case .link >> nth=0', 'evil.png'); ok('a hostile file stays text');
 await p.setInputFiles('#pick', `${T}odd.pptx`); await p.waitForSelector('text=Not everything could be checked'); ok('an unreadable chart is not called fine');
 await p.evaluate(() => { const f = (n) => ({ name: n, sample: b64(SAMPLES.find((s) => s.name.startsWith(n)).data) }); take([f('quarterly'), f('sales')]); take([f('service')]); }); await p.waitForSelector('.case'); await p.waitForTimeout(600); assert.deepEqual(await p.evaluate(() => files.map((f) => f.file)), ['service']); ok('a second drop replaces the first');
+p = await open('about:blank'); await p.addInitScript(() => { window.Worker = class { constructor() { setTimeout(() => this.onerror(new Event('error')), 20); } postMessage() {} terminate() {} }; });
+await p.goto(PAGE); await p.click('text=a sample deck'); await p.waitForSelector('.case'); assert.match(await p.textContent('.verdict h1'), /4 of 5/); await grab(p, '#fix', 'plain.pptx'); ok('it works without a background worker');
 assert.match(await p.getAttribute('meta[http-equiv]', 'content'), /default-src 'none'.*img-src data: blob:;.*connect-src 'none'/); 
 assert.deepEqual(errors, []); ok('no errors and no requests');
 await b.close();

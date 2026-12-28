@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { check, CHECKS } from '../src/index.js';
 import { pptx } from './helpers.js';
 
@@ -29,6 +30,17 @@ test('axes that are fine', async () => {
 });
 test('a bar that disappears completely', async () => assert.match((await only({ series: { Score: [40, 92, 96] }, axis: min(50) }, 'cut-axis')).text, /"A" \(?40|"A" is 40, but nothing of it is drawn/));
 test('negative values cut at the top', async () => assert.equal((await only({ series: { Loss: [-91, -92, -96] } }, 'cut-axis')).level, 'crime'));
+test('bars that hang from the far end', async () => {
+  const f = await only({ series: { Sales: [10, 25, 50] }, catAxis: '<c:crosses val="max"/>' }, 'cut-axis');
+  assert.match(f.text, /start at 60, the far end of the axis.*"C" \(50\) is 5 times as much as "A" \(10\), but it gets the shorter bar/);
+  await only({ series: { Loss: [-10, -25, -50] }, catAxis: '<c:crosses val="min"/>' }, 'cut-axis');
+  assert.deepEqual(await ids({ series: { Loss: [-10, -25, -50] }, catAxis: '<c:crosses val="max"/>' }), []); // the far end of a loss is zero
+  assert.deepEqual(await ids({ series: { Rank: [1, 5, 9] }, axis: '<c:orientation val="maxMin"/>', catAxis: '<c:crosses val="max"/>' }), []); // the best rank on top
+});
+test('an end set far above the values keeps Office from cutting the start', async () => {
+  assert.deepEqual(await ids({ series: { Score: [88, 90, 94] }, axis: max(100) }), ['cut-axis']);
+  assert.deepEqual(await ids({ series: { Score: [88, 90, 94] }, axis: max(150) }), []);
+});
 test('stacks are judged by their total', async () => {
   assert.match((await only({ series: { One: [40, 41, 42], Two: [50, 51, 54] }, grouping: 'stacked', axis: min(80) }, 'cut-axis')).text, /"C" stack \(96\) is 6\.7% more than the "A" stack \(90\)/);
   assert.deepEqual(await ids({ series: { One: [40, 41, 42], Two: [50, 51, 54] }, grouping: 'stacked' }), []);
@@ -49,6 +61,16 @@ test('an upside-down axis, unless it is a ranking', async () => {
   assert.deepEqual(await ids({ series: { Rank: [4, 2, 1] }, axis }), []);
   assert.deepEqual(await ids({ series: { Sales: [20, 40, 80] }, dir: 'bar', cat: axis }), []); // first row on top is normal
 });
+test('missing values that fall to zero', async () => {
+  const cats = ['Jan', 'Feb', 'Mar', 'Apr'], line = { tag: 'lineChart', cats, series: { Sales: [40, null, 60, 55] } };
+  const f = await only({ ...line, blanks: 'zero' }, 'blank-as-zero');
+  assert.equal(f.level, 'crime'); assert.match(f.text, /^"Feb" has no value, so the line drops to 0 there\. The lowest real value is 40\./);
+  assert.match((await only({ ...line, series: { Sales: [40, 60, null, null], Costs: [30, 31, 32, 33] }, blanks: 'zero' }, 'blank-as-zero')).text, /^"Mar" and "Apr" have no value, so the line "Sales"/);
+  for (const blanks of ['gap', 'span', undefined]) assert.deepEqual(await ids({ ...line, blanks }), []);
+  assert.deepEqual(await ids({ ...line, series: { Sales: [40, null, 0, 55] }, blanks: 'zero' }), []); // zero is a normal value here
+  assert.deepEqual(await ids({ ...line, series: { Sales: [40, '#N/A', 60, 55] }, blanks: 'zero' }), []); // Office skips errors
+  assert.deepEqual(await ids({ ...line, tag: 'barChart', blanks: 'zero' }), []); // a missing bar looks the same either way
+});
 test('time that runs backwards', async () => {
   const series = { Sales: [90, 60, 40] };
   await only({ cats: ['2024', '2023', '2022'], series }, 'backwards-time');
@@ -58,6 +80,7 @@ test('time that runs backwards', async () => {
   assert.deepEqual(await ids({ cats: ['2024', '2023', '2022'], series, dir: 'bar' }), []);
   assert.deepEqual(await ids({ cats: ['2024', '2023', '2022'], series, title: 'المبيعات' }), []); // read from right to left
   assert.deepEqual(await ids({ cats: ['March', 'February', 'January'], series }), []); // the year is unknown
+  assert.deepEqual((await run({ tag: 'lineChart', cats: ['2025', '2020', '2019', '2018'], series: { S: [4, 3, 2, 1] } })).map((f) => f.id), ['backwards-time', 'uneven-time']);
 });
 test('uneven time steps', async () => {
   const f = await only({ tag: 'lineChart', cats: ['1990', '2000', '2010', '2011'], series: { People: [1, 5, 9, 12] } }, 'uneven-time');
@@ -93,6 +116,10 @@ test('pies that do not make 100%', async () => {
   const half = '<c:dPt><c:idx val="2"/><c:spPr><a:noFill/></c:spPr></c:dPt>';
   assert.deepEqual(await ids({ tag: 'doughnutChart', fmt: '0%', series: { Speed: [0.7, 0.3, 1] }, ser: { Speed: half } }), []); // a speedometer
 });
+test('a percent sign that is only text', async () => {
+  assert.deepEqual(await ids({ tag: 'pieChart', fmt: '0"%"', series: { S: [45, 30, 25] } }), []);
+  assert.match((await only({ tag: 'pieChart', fmt: '0"%"', series: { S: [50, 40, 40] } }, 'pie-total')).title, /130%/);
+});
 test('a total among the slices, and slices below zero', async () => {
   await only({ tag: 'pieChart', cats: ['North', 'South', 'West', 'Total'], series: { Sales: [10, 20, 30, 60] } }, 'total-slice');
   assert.deepEqual(await ids({ tag: 'pieChart', cats: ['North', 'South', 'West', 'East'], series: { Sales: [10, 20, 30, 60] } }), []);
@@ -117,5 +144,6 @@ test('charts next to each other', async () => {
 });
 test('checks can be ignored, and every id is documented', async () => {
   assert.deepEqual(await ids({ series: { Score: [91, 92, 96] } }, { ignore: ['cut-axis'] }), []);
-  assert.equal(Object.keys(CHECKS).length, 21);
+  assert.equal(Object.keys(CHECKS).length, 22);
+  for (const doc of ['README.md', 'docs/llms.txt']) { const text = readFileSync(new URL(`../${doc}`, import.meta.url), 'utf8'); assert.deepEqual(Object.keys(CHECKS).filter((id) => !text.includes(`\`${id}\``)), [], doc); assert.match(text, /22 checks/); }
 });

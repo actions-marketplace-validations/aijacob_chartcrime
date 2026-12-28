@@ -3,6 +3,9 @@ import { inflateRaw, deflateRaw, TooBig } from './inflate.js';
 
 const MAX_TOTAL = 2 ** 31; // 2 GB unpacked. Decks with video get large, but only the parts that are needed are opened.
 
+/** Zip64 keeps sizes in eight bytes. No real one needs more than a JavaScript number can hold. */
+const big = (v, at) => v.getUint32(at, true) + v.getUint32(at + 4, true) * 2 ** 32;
+
 export class Zip {
   constructor() { this.entries = new Map(); this.index = null; }
 
@@ -19,10 +22,19 @@ export class Zip {
     if (end < 0) throw new Error('This zip file is damaged: its index is missing');
     if (end + 22 > bytes.length) throw new Error('This zip file is damaged: its index is cut off');
     let count = v.getUint16(end + 10, true), at = v.getUint32(end + 16, true);
-    const size = v.getUint32(end + 12, true);
-    if (at === 0xffffffff || count === 0xffff) throw new Error('Zip64 archives are not supported yet');
+    let size = v.getUint32(end + 12, true), last = end;
+    // Zip64: some programs always write the long form, also for small files.
+    if (end >= 20 && v.getUint32(end - 20, true) === 0x07064b50) {
+      const far = big(v, end - 12);
+      if (!(far + 56 <= end) || v.getUint32(far, true) !== 0x06064b50) throw new Error('This zip file is damaged: its index is missing');
+      const long = [big(v, far + 32), big(v, far + 40), big(v, far + 48)];
+      // Two indexes that disagree could show one chart to this and another to Office.
+      if ([[count, 0xffff], [size, 0xffffffff], [at, 0xffffffff]].some(([x, full], i) => x !== full && x !== long[i])) throw new Error('This zip file is damaged: it has two different indexes');
+      [count, size, at] = long; last = far;
+    }
+    if (at === 0xffffffff || count === 0xffff) throw new Error('This zip file is damaged: its index is missing');
     // Some files have junk in front of the archive, which shifts every offset.
-    const shift = end - size - at;
+    const shift = last - size - at;
     const base = shift > 0 && at + 4 <= bytes.length && v.getUint32(at, true) !== 0x02014b50 ? shift : 0;
     at += base;
     const seen = new Set();
@@ -35,8 +47,15 @@ export class Zip {
         name, method: v.getUint16(at + 10, true), locked: !!(flags & 1),
         time: v.getUint16(at + 12, true), date: v.getUint16(at + 14, true), crc: v.getUint32(at + 16, true),
         csize: v.getUint32(at + 20, true), size: v.getUint32(at + 24, true),
-        offset: v.getUint32(at + 42, true) + base, src: bytes, data: null,
+        offset: v.getUint32(at + 42, true), src: bytes, data: null,
       };
+      // The long sizes sit in an extra field, only for the ones that did not fit.
+      for (let x = at + 46 + nlen, stop = Math.min(x + v.getUint16(at + 30, true), bytes.length); x + 4 <= stop;) {
+        const field = v.getUint16(x, true), to = Math.min(stop, x + 4 + v.getUint16(x + 2, true));
+        if (field === 1) { let y = x + 4; for (const k of ['size', 'csize', 'offset']) if (e[k] === 0xffffffff && y + 8 <= to) { e[k] = big(v, y); y += 8; } }
+        x += 4 + v.getUint16(x + 2, true);
+      }
+      e.offset += base;
       total += e.size;
       if (total > MAX_TOTAL) throw new TooBig('This archive unpacks to more than 2 GB');
       // Programs disagree about which of two parts with one name counts, so one of them could hide the other.

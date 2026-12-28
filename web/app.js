@@ -5,14 +5,14 @@ const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, files = [];
 let now = 0;
 
 /* The checks run in a worker, so a large deck does not freeze the page. */
-let worker = null, jobs = new Map(), count = 0, usable = true;
+let worker = null, jobs = new Map(), count = 0, usable = true, answered = false;
 const CODE = `${$('#engine').textContent};onmessage=async({data:{id,job,bytes,options}})=>{try{const r=await Chartcrime[job](bytes,options);postMessage({id,r})}catch(e){postMessage({id,error:e.message})}}`;
 function start() {
   if (worker || !usable) return worker;
   try {
     worker = new Worker(URL.createObjectURL(new Blob([CODE], { type: 'text/javascript' })));
-    worker.onmessage = ({ data }) => { const j = jobs.get(data.id); jobs.delete(data.id); if (!j) return; data.error ? j.no(new Error(data.error)) : j.ok(data.r); };
-    worker.onerror = () => { stop(); };
+    worker.onmessage = ({ data }) => { answered = true; const j = jobs.get(data.id); jobs.delete(data.id); if (!j) return; data.error ? j.no(new Error(data.error)) : j.ok(data.r); };
+    worker.onerror = () => { usable = answered; stop(); }; // it never started, so do the work here instead
   } catch { usable = false; worker = null; }
   return worker;
 }
@@ -20,7 +20,7 @@ function start() {
 function stop() { worker?.terminate(); worker = null; for (const j of jobs.values()) j.no(new Error('stopped')); jobs.clear(); }
 const run = async (job, bytes, options) => {
   if (!start()) return Chartcrime[job](bytes, options);
-  return new Promise((ok, no) => { const id = ++count; jobs.set(id, { ok, no }); worker.postMessage({ id, job, bytes, options }); });
+  try { return await new Promise((ok, no) => { const id = ++count; jobs.set(id, { ok, no }); worker.postMessage({ id, job, bytes, options }); }); } catch (e) { if (usable) throw e; return Chartcrime[job](bytes, options); }
 };
 const save = (data, name, type) => { const a = el('a', { href: URL.createObjectURL(new Blob([data], { type })), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); };
 

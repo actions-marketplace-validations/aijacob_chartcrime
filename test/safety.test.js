@@ -27,6 +27,11 @@ test('damaged charts never crash it', async () => {
     assert.notEqual(r.message, 'This file is damaged and could not be read', x); assert.doesNotMatch(JSON.stringify(r), /NaN[^"]*<|Infinity/); await fix(b);
   }
 });
+test('numbers at the edge of what a computer can hold', async () => {
+  const odd = [{ series: { S: [1e308, 1.7e308, -1.7e308] } }, { series: { S: [1e17, 1e17 + 16, 1e17] } }, { tag: 'areaChart', grouping: 'percentStacked', series: { S: [1, 2, 3], T: [3, 2, 1] }, axis: '<c:max val="0"/>' }, { series: { S: [1, 5, 9] }, axis: '<c:logBase val="10"/><c:max val="10"/><c:min val="95"/>' },
+    { tag: 'lineChart', cats: ['1990', '2000', '2001'], series: { S: [1, 2, 3, 4, 5] } }];
+  for (const c of odd) { const r = check(await pptx([[c]], { book: null }), { draw: true }); assert.notEqual(r.status, 'blocked', r.message); assert.doesNotMatch(JSON.stringify(r), /NaN|Infinity|undefined/); assert.ok(r.charts[0].findings.every((f) => f.text.length < 400)); }
+});
 test('zip bombs are refused quickly', async () => {
   const big = deflateRawSync(Buffer.alloc(300 << 20, 0x20)), t = Date.now(), one = await zip({ 'a.xml': 'x' });
   assert.ok(big.length < 1 << 20); assert.equal(check(one).status, 'blocked');
