@@ -2,6 +2,7 @@
 import { TooBig, spend } from './office/inflate.js';
 import { attr, find, kid, kids, paragraphs, textOf } from './office/xml.js';
 import { dateText, isDateFormat } from './time.js';
+import { number as num } from './words.js';
 
 const KIND = new Map(Object.entries({
   barChart: 'bar', bar3DChart: 'bar', lineChart: 'line', line3DChart: 'line', areaChart: 'area', area3DChart: 'area',
@@ -11,7 +12,6 @@ const KIND = new Map(Object.entries({
 const val = (n, ...path) => attr(kid(n, ...path), 'val');
 /** Flags count as on when the element is there without a value. */
 const flag = (n, name, missing = false) => { const k = kid(n, name); return k ? !/^(0|false)$/.test(attr(k, 'val') ?? '1') : missing; };
-const num = (s) => { const n = s === undefined || s === null || String(s).trim() === '' ? NaN : +s; return Number.isFinite(n) ? n : null; };
 const MAX_POINTS = 20000, MAX_SERIES = 1000, MAX_GROUPS = 40; // Office stops at 255 series
 const short = (s, n = 500) => (s.length > n ? s.slice(0, n) : s);
 
@@ -80,6 +80,7 @@ function series(node, kind, date1904) {
     node, name: name.items ? short(name.items.map((x) => x?.text ?? '').join(' ').trim()) : short(textOf(kid(node, 'tx', 'v')).trim()),
     cats: cat.items, catNumeric: cat.isNum, catFmt: cat.fmt, levels: cat.levels,
     vals: v.items?.map((x) => x?.num ?? null) ?? null, fmt: v.items?.find((x) => x)?.fmt ?? v.fmt,
+    errors: new Set(v.items?.flatMap((x, i) => (x && x.num === null && x.text[0] === '#' ? [i] : []))), // #N/A and friends are skipped, not drawn as zero
     refs: { name: name.ref, cat: cat.ref, val: v.ref }, colour: colour(kid(node, 'spPr')), points: new Map(), labels: labels(node), unseen: unseen(node, kind),
   };
   if (kind === 'bubble') { const b = points(kid(node, 'bubbleSize'), date1904); s.sizes = b.items?.map((x) => x?.num ?? null) ?? null; s.refs.size = b.ref; }
@@ -117,7 +118,7 @@ export function parseChart(root) {
   const date1904 = flag(space, 'date1904'), view = kid(chart, 'view3D');
   const parts = plot.children.filter((g) => KIND.has(g.local)), axles = kids(plot, 'valAx', 'catAx', 'dateAx', 'serAx');
   if (parts.length > MAX_GROUPS || axles.length > MAX_GROUPS || parts.reduce((a, g) => a + kids(g, 'ser').length, 0) > MAX_SERIES) throw new TooBig('A chart in this file has more series than Office can show');
-  const axes = axles.map(axis), groups = [];
+  const axes = axles.map(axis), groups = [], gaps = kid(chart, 'dispBlanksAs'), zeros = !!gaps && (attr(gaps, 'val') ?? 'zero') === 'zero';
   for (const g of parts) {
     const kind = KIND.get(g.local);
     const three = /3D/.test(g.local), list = kids(g, 'ser').map((s) => series(s, kind, date1904)), own = labels(g);
@@ -129,6 +130,7 @@ export function parseChart(root) {
     groups.push({
       node: g, tag: g.local, kind, three, series: list, horizontal: val(g, 'barDir') === 'bar',
       grouping: val(g, 'grouping') ?? (kind === 'bar' ? 'clustered' : 'standard'), shape: val(g, 'shape') ?? 'box', holeSize: num(val(g, 'holeSize')),
+      zeros: zeros && (kind === 'line' || kind === 'area'), // missing values are drawn as zero
       sizeBy: val(g, 'sizeRepresents') ?? 'area', bubbleScale: num(val(g, 'bubbleScale')) ?? 100,
       value: vals.find((a) => a !== xAxis) ?? null, category: xAxis ?? mine.find((a) => a.type === 'catAx' || a.type === 'dateAx') ?? null,
     });

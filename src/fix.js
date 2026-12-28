@@ -4,7 +4,7 @@ import { scale } from './axis.js';
 import { parseChart } from './chart.js';
 import { judge } from './rules.js';
 
-const SCALING = ['logBase', 'orientation', 'max', 'min'];
+const SCALING = ['logBase', 'orientation', 'max', 'min'], AFTER = ['crosses', 'crossBetween', 'auto', 'lblAlgn', 'lblOffset', 'baseTimeUnit', 'majorUnit', 'minorUnit', 'dispUnits', 'noMultiLvlLbl'];
 const sibling = (node, local) => `${node.name.slice(0, node.name.length - node.local.length)}${local}`;
 function put(parent, local, value, order) {
   const old = kid(parent, local);
@@ -31,7 +31,7 @@ const REPAIRS = {
   'cut-axis'(chart, f) {
     const s = scaling(f.axis), g = chart.groups.find((x) => x.value === f.axis);
     const c = g.category;
-    if (c?.crossesAt) { const at = kid(c.node, 'crossesAt'); rename(at, 'crosses'); at.attrs = ' val="autoZero"'; }
+    if (c?.crossesAt) { const at = kid(c.node, 'crossesAt'); rename(at, 'crosses'); at.attrs = ' val="autoZero"'; } else if (/^(max|min)$/.test(c?.crosses)) put(c.node, 'crosses', 'autoZero');
     put(s, f.base > 0 ? 'min' : 'max', 0, SCALING);
     loosen(f.axis, chart);
   },
@@ -39,6 +39,20 @@ const REPAIRS = {
   flipped(chart, f) {
     put(scaling(f.axis), 'orientation', 'minMax', SCALING);
     for (const g of chart.groups) if (g.value === f.axis && g.category?.crosses === 'max') put(g.category.node, 'crosses', 'autoZero');
+  },
+  'blank-as-zero'(chart, f) {
+    put(chart.node, 'dispBlanksAs', 'gap');
+    // The false zero held the axis at zero. Without it Office might zoom in, so keep the axis where it was.
+    for (const a of new Set(chart.groups.filter((g) => g.zeros).map((g) => g.value))) {
+      const v = a && !a.log ? chart.groups.filter((g) => g.value === a).flatMap((g) => g.series.flatMap((s) => (s.vals ?? []).filter((x) => x !== null))) : [];
+      if (v.length && a.min === null && v.every((x) => x > 0)) put(scaling(a), 'min', 0, SCALING);
+      else if (v.length && a.max === null && v.every((x) => x < 0)) put(scaling(a), 'max', 0, SCALING);
+    }
+  },
+  'backwards-time'(chart) {
+    for (const c of new Set(chart.groups.map((g) => g.category))) put(scaling(c), 'orientation', c.reversed ? 'minMax' : 'maxMin', SCALING);
+    // Turning the time axis would carry the numbers to the other side of the chart, so send them back.
+    for (const a of new Set(chart.groups.map((g) => g.value))) if (a && a.crossesAt === null && a.crosses !== 'min') put(a.node, 'crosses', a.crosses === 'max' ? 'autoZero' : 'max', AFTER);
   },
   'stacked-lines'(chart, f) { put(f.group.node, 'grouping', 'standard'); },
   'bubble-width'(chart, f) { detach(kid(f.group.node, 'sizeRepresents')); },
@@ -65,21 +79,22 @@ const REPAIRS = {
   },
 };
 // Flattening comes first, because a flat chart may turn out to have a cut axis too.
-const ORDER = ['three-d', 'stacked-lines', 'bubble-width', 'flipped', 'two-scales', 'cut-axis', 'clipped'];
+const ORDER = ['three-d', 'stacked-lines', 'blank-as-zero', 'backwards-time', 'bubble-width', 'flipped', 'two-scales', 'cut-axis', 'clipped'];
 
 /** Returns the new XML and the ids that are really gone when the result is checked again. */
 export function repair(model, findings) {
-  const wanted = new Set(findings.map((f) => f.id)), root = parseXml(serialize(model.root));
+  // A repair can bring up something it used to hide: flat bars may have a cut axis, plain lines a false zero. That goes too.
+  const wanted = new Set(findings.map((f) => f.id)), known = new Set(judge(model).map((f) => f.id)), root = parseXml(serialize(model.root));
   // Numbers that came from the sheet are not in the chart's own XML, so carry them over.
   const again = () => {
     const c = parseChart(root);
-    c.all.forEach((s, i) => { const { vals, cats, catFmt, catNumeric, fmt, name, sizes } = model.all[i]; Object.assign(s, { vals, cats, catFmt, catNumeric, fmt, name, sizes }); });
+    c.all.forEach((s, i) => { const { vals, cats, catFmt, catNumeric, fmt, name, sizes, errors, texts } = model.all[i]; Object.assign(s, { vals, cats, catFmt, catNumeric, fmt, name, sizes, errors, texts }); });
     return Object.assign(c, { title: model.title, again });
   };
   for (let round = 0; round < 3; round++) {
     let changed = false;
     for (const id of ORDER) {
-      if (!wanted.has(id) && !(id === 'cut-axis' && wanted.has('three-d'))) continue;
+      if (!wanted.has(id) && known.has(id)) continue;
       const c = again();
       for (const f of judge(c).filter((x) => x.id === id && x.fixable)) { REPAIRS[id](c, f); changed = true; }
     }

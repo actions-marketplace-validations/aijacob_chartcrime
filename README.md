@@ -34,7 +34,7 @@
 **chartcrime is a free, open source tool that checks charts and graphs for misleading design.** It reads the charts inside PowerPoint, Excel and Word files, compares how each one is drawn with its own numbers, and tells you what is exaggerated and by how much. Then it saves an honest copy.
 
 - **Works on real files:** `.pptx`, `.xlsx`, `.docx` and their macro and template versions
-- **21 checks**, 7 of them with a repair that never changes a number
+- **22 checks**, 9 of them with a repair that never changes a number
 - **Geometry, not AI**, so the same file always gets the same answer
 - **Private:** your file never leaves your device, and there is nothing to sign up for
 
@@ -50,6 +50,10 @@ chartcrime was run over 1,350 charts from 119 public GitHub projects:
 | Bar charts that do not start at zero | 79 (9.6%) |
 | Of those, cut by Office itself | 74 |
 | How much longer the longest bar looked next to the shortest, in the middle case | 6 times |
+
+![A real budget chart, twice. As it is drawn, 2005 is 5.2 times as tall as 2006. By the numbers it is 7.2% more, and all eight bars are nearly the same height.](https://raw.githubusercontent.com/aijacob/chartcrime/main/assets/budget.png)
+
+This is a real one, from a 2008 budget presentation of NOAA, the US weather and ocean agency. The axis was left on automatic. Two other NOAA budget decks in the same [public archive](https://digitalcorpora.org/corpora/file-corpora/files/) have the same problem. Nobody has to mean it for it to happen.
 
 It works on readers. In [five studies from 2021](https://doi.org/10.1016/j.jarmac.2020.10.002), 83.5% of people saw the difference between truncated bars as bigger than it was, and teaching them about it first did not make the effect go away.
 
@@ -90,7 +94,9 @@ deck.pptx  guilty: 5 crimes in 5 charts
 | **Total as a slice** | The total row slipped into the pie, so every real slice is half its size. Negative slices are caught too | |
 | **Stacked line chart** | Lines are added on top of each other, so 80 is drawn at 1,200 | Yes |
 | **Inverted axis** | The scale runs upside down, so a fall looks like growth | Yes |
-| **Reversed timeline** | The newest year is on the left, so growth looks like decline | |
+| **Reversed timeline** | The newest year is on the left, so growth looks like decline | Yes |
+| **Missing values drawn as zero** | An empty cell, or a month that is still to come, makes the line crash to zero | Yes |
+| **Bars from the wrong end** | The bars hang from the top of the axis, so the biggest number gets the shortest bar | Yes |
 | **Uneven time intervals** | Ten years take as much room as one | |
 | **Wrong data label** | Somebody typed 1,920 on a bar that is 1,402 | |
 | **Outdated chart** | The slide shows other numbers than its own data sheet | |
@@ -100,6 +106,36 @@ deck.pptx  guilty: 5 crimes in 5 charts
 | **Logarithmic scale** | Bars lose their meaning, and lines need a note that says so | |
 | **Hidden or missing rows** | The chart skips hidden rows, or newer rows right below its range | |
 | **Mismatched small multiples** | Look-alike charts on one slide with different scales | |
+
+<details>
+<summary>All 22 checks, with the ids for <code>--ignore</code></summary>
+
+| Id | What it finds | Repaired |
+| --- | --- | :---: |
+| `cut-axis` | Bars or areas on an axis that does not start at zero | Yes |
+| `clipped` | Values that run off the end of the axis | Yes |
+| `flipped` | A value axis that runs upside down | Yes |
+| `blank-as-zero` | Missing values that a line draws as zero | Yes |
+| `backwards-time` | Time that runs from right to left | Yes |
+| `uneven-time` | Uneven time gaps drawn at even spacing |  |
+| `stacked-lines` | Lines stacked on top of each other | Yes |
+| `log-scale` | Bars or areas on a logarithmic axis, or lines on one that is not labelled |  |
+| `three-d` | 3-D effects that change how big things look | Yes |
+| `bubble-width` | Bubbles sized by width, so areas grow with the square | Yes |
+| `pie-total` | Pie slices that do not add up to 100% |  |
+| `total-slice` | A pie that includes its own total as a slice |  |
+| `negative-slice` | Negative numbers in a pie |  |
+| `crowded-pie` | A pie with too many slices to compare |  |
+| `two-scales` | Two value axes with different scales | Yes |
+| `uneven-neighbours` | Charts on one slide that look alike but use different scales |  |
+| `fake-label` | A typed label that disagrees with the value it sits on |  |
+| `old-numbers` | A chart that shows other numbers than its own data sheet |  |
+| `left-out` | Rows next to the charted range that the chart leaves out |  |
+| `hidden-rows` | Hidden rows or columns that the chart skips |  |
+| `no-scale` | No axis numbers and no labels |  |
+| `zoomed-line` | A line chart zoomed in on a small change |  |
+
+</details>
 
 There are three levels. A **crime** gives a different picture than its numbers, and the finding says by how much. **Suspicious** means a reader could easily get the wrong idea, but there may be a good reason. **Tips** are small things, shown with `--tips`.
 
@@ -140,7 +176,7 @@ npx chartcrime deck.pptx --report check.html   # every chart next to its honest 
 | `--report <file>` | Save one page with all pictures, safe to email |
 | `--tips` | Show small things too |
 | `--strict` | Also fail on suspicious charts |
-| `--ignore three-d,two-scales` | Skip some checks. `--list` shows all 21 |
+| `--ignore three-d,two-scales` | Skip some checks. `--list` shows all 22 |
 | `--fail-on never` | Report, but always exit with 0 |
 | `--json` | Output for scripts |
 
@@ -172,7 +208,7 @@ if (copy.bytes) await writeFile('deck-honest.pptx', copy.bytes);
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: aijacob/chartcrime@v1.0.0
+- uses: aijacob/chartcrime@v1.1.0
   with:
     path: docs reports
 ```
@@ -181,7 +217,7 @@ Or before every commit, with [pre-commit](https://pre-commit.com):
 
 ```yaml
 - repo: https://github.com/aijacob/chartcrime
-  rev: v1.0.0
+  rev: v1.1.0
   hooks:
     - id: chartcrime
 ```
@@ -197,10 +233,10 @@ npx skills add aijacob/chartcrime
 ## How it was tested
 
 - **On real files:** 6,818 different public Office files with 1,920 different charts, including the test files of Apache POI, LibreOffice, XlsxWriter and python-pptx, and dashboards people had put on GitHub. False alarms found this way were fixed.
-- **On repairs:** 485 charts in 240 of those files were repaired and checked against the official Office Open XML schema. None became less valid, and nothing outside the repaired charts changed.
+- **On repairs:** 485 charts in 240 of those files were repaired and checked against the official Office Open XML schema. None became less valid, and nothing outside the repaired charts changed. For version 1.1, six kinds of problems were planted in public files and repaired: 2,313 more charts, with the same result.
 - **On hostile files:** it was attacked before release with files made to hang it, hide a chart, take over a terminal, give orders to a build log, write outside its folder or run code in the web page. What worked was fixed and has a test. See [SECURITY.md](https://github.com/aijacob/chartcrime/blob/main/SECURITY.md).
-- **On broken files:** more than 10,000 randomly damaged files do not crash it.
-- **64 tests** and a browser test that clicks through the page.
+- **On broken files:** more than 10,000 randomly damaged files and 30,000 random charts do not crash it.
+- **76 tests** and a browser test that clicks through the page.
 
 You can repeat the survey on any folder with `node scripts/survey.mjs <folder> --list`.
 
@@ -235,6 +271,14 @@ Right-click the axis, choose Format Axis and set Minimum to 0. To do it for ever
 
 No. Bars and areas need a zero, because their length is the message. A line shows change, so it can start anywhere, as long as readers notice.
 
+### Why does my line chart drop to zero?
+
+Because empty cells are set to be drawn as zero, or because a cell holds text such as "n/a". Right-click the chart, choose Select Data, then Hidden and Empty Cells, and pick Gaps. In a formula, return NA() when there is no value yet. chartcrime finds these lines and turns the false zero into a gap.
+
+### How do I put the dates in an Excel or PowerPoint chart in the right order?
+
+Sort the data from oldest to newest. If you cannot touch the data, right-click the date axis, choose Format Axis and tick "Categories in reverse order", then let the other axis cross "At maximum category" so its numbers stay on the left. chartcrime does both steps for you. Use `--fix` or the "Save an honest copy" button.
+
 ### What makes a graph misleading?
 
 Mostly one of five things: an axis that does not start at zero, 3-D effects, a pie that does not add up to 100%, time steps of different length drawn at the same distance, or two scales in one picture. chartcrime checks for all of them.
@@ -251,6 +295,10 @@ Edward Tufte's name for how much a chart exaggerates: the size of the effect in 
 
 Yes, once they are saved as `.xlsx`, `.pptx` or `.docx`. The test files included charts saved by Google Sheets, LibreOffice, ONLYOFFICE and WPS. Every program picks its own automatic axis, so chartcrime shows the chart as Microsoft Office would draw it.
 
+### Can I check a chart that ChatGPT, Copilot or Gemini made?
+
+Yes, if you have it as a PowerPoint, Excel or Word file. The libraries that AI assistants use leave the axis on automatic unless they are told not to, so it is worth a look. If you only got a picture, ask for the file. The [agent skill](#agent-skill) makes the assistant check its own charts first.
+
 ### Can it check a chart in a PDF or a screenshot?
 
 No. Those only hold a picture of the chart, and guessing numbers from a picture is unreliable. Check the file the chart was made in.
@@ -262,6 +310,13 @@ No. The web app runs inside the page on your device, and the page is blocked fro
 ### Is there something similar?
 
 For charts made in code there is [vega-lite-linter](https://github.com/idvxlab/vega-lite-linter). For screenshots of charts, [Misviz](https://github.com/UKPLab/acl2026-misviz) is research on detecting misleading ones with AI models. chartcrime reads the real charts inside Office files, so it works with exact numbers and can repair them.
+
+## More free tools for Office files
+
+- [spillcheck](https://github.com/aijacob/spillcheck) finds hidden data in a document before you send it: comments, tracked changes, hidden sheets, speaker notes and metadata.
+- [aintmathing](https://github.com/aijacob/aintmathing) checks whether the numbers in a report or invoice add up.
+
+They work the same way: in the browser or the terminal, with nothing uploaded.
 
 ## Contributing
 

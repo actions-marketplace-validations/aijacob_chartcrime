@@ -1,4 +1,5 @@
 // A light model of an Excel workbook: cell values, formats, formulas and which rows and columns are hidden.
+import { number } from '../words.js';
 import { spend } from './inflate.js';
 import { attr, blocks, firstBlock, tags, unescapeXml } from './xml.js';
 
@@ -38,7 +39,7 @@ class Sheet {
         n = ref ? colNum(ref.replace(/\d+/g, '')) : n + 1;
         const type = attr(a, 't') ?? 'n', v = firstBlock(body, 'v')?.[1];
         const text = type === 's' ? this.book.strings[+v] ?? '' : type === 'inlineStr' ? plain(body) : unescapeXml(v ?? '');
-        const num = type === 'n' && v !== undefined && v.trim() !== '' && Number.isFinite(+v) ? +v : null;
+        const num = type === 'n' ? number(v) : null;
         const formula = firstBlock(body, 'f')?.[1] ?? null;
         // A formula without a stored result has not been calculated yet, so its value is unknown.
         cells.set(n, { text: text.trim(), num, fmt: this.book.format(+(attr(a, 's') ?? 0)), formula, unknown: formula !== null && v === undefined, error: type === 'e' });
@@ -62,7 +63,7 @@ export class Workbook {
     const st = pkg.text(part('styles', 'xl/styles.xml'));
     const fmts = new Map([...tags(st, 'numFmt')].map((a) => [attr(a, 'numFmtId'), (attr(a, 'formatCode') ?? '').slice(0, 255)]));
     const xfs = [...tags(firstBlock(st, 'cellXfs')?.[1] ?? '', 'xf')].map((a) => attr(a, 'numFmtId'));
-    this.format = (s) => fmts.get(xfs[s]) ?? BUILTIN[xfs[s]] ?? 'General';
+    this.format = (s) => fmts.get(xfs[s]) ?? (Object.hasOwn(BUILTIN, xfs[s] ?? '') ? BUILTIN[xfs[s]] : 'General');
     const byId = new Map(rels.map((r) => [r.id, r]));
     this.date1904 = yes(attr(tags(wb, 'workbookPr').next().value ?? '', 'date1904'));
     this.sheets = [...tags(wb, 'sheet')].map((a) => {

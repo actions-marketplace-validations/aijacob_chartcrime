@@ -29,6 +29,23 @@ test('the other repairs', async () => {
   const two = await repair({ tag: 'lineChart', fmt: '0%', series: { A: [0.2, 0.5, 0.9], B: [0.02, 0.05, 0.09] }, second: ['B'] });
   assert.equal(two.xml.match(/<c:max val="1"\/>/g).length, 2); assert.equal(two.after.status, 'clean');
 });
+test('missing values become a gap, and the axis stays where it was', async () => {
+  const chart = { tag: 'lineChart', cats: ['A', 'B', 'C', 'D'], series: { S: [90, null, 96, 95] }, blanks: 'zero' }, r = await repair(chart);
+  assert.match(r.xml, /<c:dispBlanksAs val="gap"\/>/); assert.match(r.xml, /<c:min val="0"\/>/); assert.equal(r.after.status, 'clean');
+  const both = await repair({ ...chart, grouping: 'stacked', series: { S: [90, null, 96, 95], T: [50, 60, 70, 80] } }); // plain lines would show the zero that stacking hid
+  assert.match(both.xml, /<c:grouping val="standard"\/>.*<c:dispBlanksAs val="gap"\/>/s); assert.equal(both.after.status, 'clean');
+});
+test('time is turned around, and the numbers stay on their side', async () => {
+  const series = { Sales: [90, 60, 40] }, r = await repair({ cats: ['2024', '2023', '2022'], series });
+  assert.match(r.xml, /<c:catAx><c:axId val="1"\/><c:scaling><c:orientation val="maxMin"\/>/); assert.match(r.xml, /<c:crossAx val="1"\/><c:crosses val="max"\/><\/c:valAx>/); assert.equal(r.after.status, 'clean');
+  assert.match((await repair({ cats: ['2022', '2023', '2024'], series, cat: '<c:orientation val="maxMin"/>' })).xml, /<c:catAx><c:axId val="1"\/><c:scaling><c:orientation val="minMax"\/>/);
+  const years = (s) => [...s.matchAll(/>(20\d\d)<\/text>/g)].map((m) => m[1]), c = check(await pptx([[{ cats: ['2024', '2023', '2022'], series }]]), { draw: true }).charts[0];
+  assert.deepEqual([years(c.before), years(c.after)], [['2024', '2023', '2022'], ['2022', '2023', '2024']]);
+});
+test('hanging bars are put back on the floor', async () => {
+  const r = await repair({ series: { S: [10, 25, 50] }, catAxis: '<c:crosses val="max"/>' });
+  assert.doesNotMatch(r.xml, /crosses val="max"/); assert.equal(r.after.status, 'clean');
+});
 test('what needs a person is left alone and listed', async () => {
   const r = await repair({ tag: 'pieChart', fmt: '0%', series: { Share: [0.5, 0.4, 0.4] } });
   assert.equal(r.bytes, null); assert.deepEqual(r.left.map((x) => [x.id, x.fixable, x.where]), [['pie-total', false, 'slide 1']]);

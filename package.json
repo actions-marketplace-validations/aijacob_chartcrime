@@ -1,6 +1,6 @@
 {
   "name": "chartcrime",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Misleading chart checker for PowerPoint, Excel and Word. Finds truncated axes, 3-D pies, slices over 100% and wrong labels, shows how much each graph exaggerates and saves an honest copy. No AI, no upload.",
   "type": "module",
   "bin": {
@@ -36,6 +36,7 @@
     "data-visualization-ethics",
     "data-literacy",
     "bar-chart",
+    "line-chart",
     "pie-chart",
     "3d-pie-chart",
     "dual-axis",

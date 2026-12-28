@@ -1,6 +1,6 @@
 // The checks. Each one measures the difference between what the data says and what the drawing shows.
 import { attr } from './office/xml.js';
-import { baseline, scale, spans } from './axis.js';
+import { baseline, byDate, falseZero, scale, spans } from './axis.js';
 import { isDateFormat, readTimes } from './time.js';
 import { clip, list, more, percent, plural, quote, show, times } from './words.js';
 
@@ -9,6 +9,7 @@ export const CHECKS = {
   'cut-axis': 'Bars or areas on an axis that does not start at zero',
   clipped: 'Values that run off the end of the axis',
   flipped: 'A value axis that runs upside down',
+  'blank-as-zero': 'Missing values that a line draws as zero',
   'backwards-time': 'Time that runs from right to left',
   'uneven-time': 'Uneven time gaps drawn at even spacing',
   'stacked-lines': 'Lines stacked on top of each other',
@@ -29,7 +30,7 @@ export const CHECKS = {
   'zoomed-line': 'A line chart zoomed in on a small change',
 };
 /** Checks whose repair cannot change what the data says. */
-export const FIXABLE = new Set(['cut-axis', 'clipped', 'flipped', 'stacked-lines', 'three-d', 'bubble-width', 'two-scales']);
+export const FIXABLE = new Set(['cut-axis', 'clipped', 'flipped', 'blank-as-zero', 'backwards-time', 'stacked-lines', 'three-d', 'bubble-width', 'two-scales']);
 
 const TIMEISH = /^(line|area|bar)$/;
 const RTL = /[\u0590-\u08ff]/;
@@ -37,6 +38,9 @@ const TOTAL = /^(grand\s+|sub\s?)?(total|totals|sum|all|overall|gesamt|summe|tot
 const RANKING = /\b(rank|ranking|ranked|position|place|placing|standing|league|chart position|seed|grade|depth|below|golf|pace|error rate|priority)\b/i;
 const UNITLESS = /general|^[#0,. ]+$/i;
 const unitOf = (f) => { const s = (f ?? '').split(';')[0].replace(/\[\$([^\]-]*)[^\]]*\]/g, '$1'); return /%/.test(s) ? '%' : /[$€£¥₹₽₩]|AED|USD|EUR|GBP|INR/.exec(s.replace(/["\\]/g, ''))?.[0] ?? null; };
+
+/** A format without its literal text: 0"%" writes a percent sign behind 45, while 0% turns 0.45 into 45%. */
+const bare = (f) => (f ?? '').replace(/"[^"]*"|\\./g, '');
 
 const label = (chart, s, i) => {
   const c = clip(s.cats?.[i]?.text || `point ${i + 1}`, 30), many = chart.all.length > 1 && s.name;
@@ -70,6 +74,11 @@ const RULES = {
       const pair = extremes(g, base);
       if (!pair) continue;
       const [a, b] = pair, real = b.size / a.size, from = Math.abs(base), said = (p) => `${name(p)} (${show(p.v, p.s.fmt)})`;
+      if (/^(max|min)$/.test(g.category?.crosses) && from >= b.size && real >= 1.0005) {
+        // On a reversed axis this puts the bars back on the floor, so there it is not a trick.
+        if (!g.value.reversed && !/stacked/i.test(g.grouping)) add({ level: 'crime', title: 'Bars that grow from the wrong end', text: `The bars start at ${show(base, g.series[0].fmt)}, the far end of the axis, instead of at zero. ${label(chart, b.s, b.i)} (${show(b.v, b.s.fmt)}) is ${more(real)}${real >= 2 ? ' as' : ' than'} ${label(chart, a.s, a.i)} (${show(a.v, a.s.fmt)}), but it gets the shorter bar.`, fix: 'Let the other axis cross at zero: Format Axis, "Axis crosses", Automatic.', axis: g.value, base });
+        continue;
+      }
       const inside = g.kind === 'bar' ? g.series.flatMap(numbers).some((v) => Math.abs(v) < from && v !== 0) : false;
       if (real < 1.0005 || (inside && a.size < from && sc.min === 0)) continue;
       const drawn = a.size <= from ? Infinity : (b.size - from) / (a.size - from), thing = g.kind === 'area' ? 'area' : 'bar', way = g.horizontal ? 'long' : 'tall';
@@ -87,7 +96,7 @@ const RULES = {
       const sc = scale(chart, g.value);
       if (!sc || (sc.autoMax && sc.autoMin)) continue;
       const over = [], out = (p) => (!sc.autoMax && sc.max > 0 && p[1] > sc.max * (1 + 1e-9)) || (!sc.autoMin && p[1] < sc.min && (sc.min < 0 || g.kind === 'line'));
-      spans(g).forEach((s, k) => { const o = s.map((p, i) => (p && out(p) ? { k, i, v: p[1] } : null)).filter(Boolean); if (!g.series[k].unseen && o.length < s.filter(Boolean).length) over.push(...o); });
+      spans(g).forEach((s, k) => { const o = s.map((p, i) => (p && g.series[k].vals[i] !== null && out(p) ? { k, i, v: p[1] } : null)).filter(Boolean); if (!g.series[k].unseen && o.length < s.filter(Boolean).length) over.push(...o); });
       if (!over.length || over.length > g.series.reduce((a, s) => a + numbers(s).length, 0) / 3) continue; // mostly or fully outside means a helper series
       const worst = over.reduce((a, b) => (Math.abs(b.v) > Math.abs(a.v) ? b : a)), s = g.series[worst.k], limit = worst.v > sc.max ? sc.max : sc.min;
       if (Math.abs(worst.v - limit) < (sc.max - sc.min) * 0.02) continue;
@@ -105,16 +114,35 @@ const RULES = {
       add({ level: second ? 'suspicious' : 'crime', title: 'The axis is upside down', text: `Bigger numbers are drawn lower${second ? ' on one of the two axes' : ''}, so a rise looks like a fall.`, fix: 'Turn off "Values in reverse order" for this axis.', axis: a });
     }
   },
+  'blank-as-zero'(chart, add) {
+    for (const g of chart.groups) {
+      if (g.kind !== 'line' || /stacked/i.test(g.grouping) || g.value?.log) continue;
+      for (const s of g.series) {
+        const typed = s.texts ?? new Set(), at = [...(s.vals ?? []).keys()], real = at.filter((i) => s.vals[i] !== null && !typed.has(i)).map((i) => s.vals[i]);
+        const empty = at.filter((i) => falseZero(g, s, i)), bad = empty.length ? empty : [...typed];
+        if (s.unseen || real.length < 2 || !bad.length || !(real.every((v) => v > 0) || real.every((v) => v < 0))) continue; // a real zero makes a false one hard to call
+        const names = bad.slice(0, bad.length > 3 ? 2 : 3).map((i) => (s.cats?.[i]?.text ? quote(s.cats[i].text, 24) : `point ${i + 1}`)), rest = bad.length - names.length, near = real.reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a));
+        const who = rest ? `${names.join(', ')} and ${rest} more` : list(names), line = chart.all.length > 1 && s.name ? `the line ${quote(s.name, 24)}` : 'the line';
+        add({ level: 'crime', title: empty.length ? 'Missing values drawn as zero' : 'Text drawn as zero', text: `${who} ${bad.length > 1 ? 'have' : 'has'} ${empty.length ? 'no value' : 'text instead of a number'}, so ${line} drops to 0 there. The ${near > 0 ? 'lowest' : 'highest'} real value is ${show(near, s.fmt)}.`,
+          fix: empty.length ? 'Under Select Data, "Hidden and Empty Cells", show empty cells as gaps.' : 'Clear those cells, or put =NA() in them, so the line leaves a gap.', fixable: empty.length > 0 && !typed.size, group: g });
+        break;
+      }
+    }
+  },
   'backwards-time'(chart, add) {
     if (RTL.test(words(chart) + (chart.all[0]?.cats ?? []).map((c) => c?.text ?? '').join(''))) return;
+    /** Null when the group is not about time, otherwise whether its axis goes from new to old. */
+    const back = (g) => {
+      const t = TIMEISH.test(g.kind) && !g.horizontal && g.series.length ? readTimes(g.series[0].cats, chart.date1904) : null;
+      if (!t) return null;
+      const down = t.every((x, i) => !i || x.t < t[i - 1].t), up = t.every((x, i) => !i || x.t > t[i - 1].t), sorted = byDate(g);
+      return { down: down && !sorted, is: (down && !sorted && !g.category?.reversed) || ((up || (down && sorted)) && !!g.category?.reversed) };
+    };
     for (const g of chart.groups) {
-      if (!TIMEISH.test(g.kind) || g.horizontal || !g.series.length) continue;
-      const t = readTimes(g.series[0].cats, chart.date1904);
-      if (!t) continue;
-      const down = t.every((x, i) => !i || x.t < t[i - 1].t), up = t.every((x, i) => !i || x.t > t[i - 1].t), sorted = g.category?.type === 'dateAx' || (g.category?.auto && isDateFormat(g.series[0].catFmt));
-      if (!((down && !sorted && !g.category?.reversed) || ((up || (down && sorted)) && g.category?.reversed))) continue;
-      const c = g.series[0].cats, first = down && !sorted ? c[0] : c.at(-1), last = down && !sorted ? c.at(-1) : c[0];
-      add({ level: 'crime', title: 'Time runs backwards', text: `The chart goes from ${quote(first.text)} on the left to ${quote(last.text)} on the right, so growth looks like decline and the other way round.`, fix: 'Sort the data from oldest to newest.' });
+      const b = back(g);
+      if (!b?.is) continue;
+      const c = g.series[0].cats, first = b.down ? c[0] : c.at(-1), last = b.down ? c.at(-1) : c[0];
+      add({ level: 'crime', fixable: chart.groups.every((x) => x.category && !x.horizontal && !!x.category.reversed === !!g.category?.reversed && back(x)?.is !== false), title: 'Time runs backwards', text: `The chart goes from ${quote(first.text)} on the left to ${quote(last.text)} on the right, so growth looks like decline and the other way round.`, fix: 'Sort the data from oldest to newest, or turn the time axis around.' });
       return;
     }
   },
@@ -155,7 +183,7 @@ const RULES = {
       const v = g.series.flatMap(numbers).filter((x) => x > 0), lo = Math.min(...v), hi = Math.max(...v), h = (x) => Math.log(x / sc.min);
       if (v.length < 2 || hi / lo < 1.5) continue;
       if (g.kind === 'line') { if (!said) add({ level: 'suspicious', title: 'A logarithmic axis nobody mentions', text: `Each step up multiplies the value by ${a.log}, so steep growth looks calm. Most readers will take it for a normal axis.`, fix: 'Write "log scale" on the axis, or use a normal one.' }); continue; }
-      add({ level: 'crime', title: `${g.kind === 'bar' ? 'Bars' : 'Areas'} on a logarithmic axis`, text: `The largest value is ${times(hi / lo)} the smallest, but it is drawn ${h(lo) > 0 ? `only ${times(h(hi) / h(lo))} as ${g.horizontal ? 'long' : 'tall'}` : 'next to nothing at all'}. A bar says "this much", and a logarithmic axis breaks that.`, fix: 'Use points or a line on a logarithmic axis, or a normal axis for bars.', factor: h(lo) > 0 ? hi / lo / (h(hi) / h(lo)) : null });
+      add({ level: 'crime', title: `${g.kind === 'bar' ? 'Bars' : 'Areas'} on a logarithmic axis`, text: `The largest value is ${times(hi / lo)} the smallest, but ${h(lo) > 0 ? `it is drawn only ${times(h(hi) / h(lo))} as ${g.horizontal ? 'long' : 'tall'}` : `the smallest has no ${g.kind === 'bar' ? 'bar' : 'height'} at all`}. A bar says "this much", and a logarithmic axis breaks that.`, fix: 'Use points or a line on a logarithmic axis, or a normal axis for bars.', factor: h(lo) > 0 ? hi / lo / (h(hi) / h(lo)) : null });
     }
   },
   'three-d'(chart, add) {
@@ -181,7 +209,7 @@ const RULES = {
       for (const s of g.kind === 'pie' ? g.series.slice(0, 1) : g.series) {
         const v = numbers(s), sum = v.reduce((a, b) => a + b, 0);
         if (v.length < 2 || v.some((x) => x < 0) || !sum || s.gauge) continue;
-        const asShare = unitOf(s.fmt) === '%', named = /%|\bper ?cent|\bpercentage/i.test(`${s.name} ${chart.title}`) && !/change|growth|increase|decrease|margin|yield|discount/i.test(`${s.name} ${chart.title}`);
+        const asShare = unitOf(bare(s.fmt)) === '%', named = unitOf(s.fmt) === '%' || /%|\bper ?cent|\bpercentage/i.test(`${s.name} ${chart.title}`) && !/change|growth|increase|decrease|margin|yield|discount/i.test(`${s.name} ${chart.title}`);
         const whole = asShare ? 1 : named && Math.max(...v) > 1 && Math.max(...v) <= 100 && sum > 20 ? 100 : 0;
         if (!whole) continue;
         const places = Math.max(...v.map((x) => (String(+x.toPrecision(10)).split('.')[1] ?? '').length)), slack = Math.max(whole * 0.011, (v.length * 10 ** -places) / 2);

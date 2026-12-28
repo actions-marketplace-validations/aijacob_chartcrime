@@ -1,3 +1,5 @@
+import { concat } from './bytes.js';
+
 // Tolerant inflate. Broken files are common, so on a bad block we keep what was already decoded
 // instead of throwing everything away. That is why this is not DecompressionStream.
 
@@ -128,7 +130,11 @@ export function inflateRaw(src, sizeHint = 0, limit = 1 << 30) {
 }
 
 const pipe = async (data, fmt) => {
-  const s = new Blob([data]).stream().pipeThrough(new CompressionStream(fmt));
-  return new Uint8Array(await new Response(s).arrayBuffer());
+  // Fed by hand, because Safari cannot read a Blob in a worker when the page was opened from a disk.
+  const s = new CompressionStream(fmt), into = s.writable.getWriter(), from = s.readable.getReader(), out = [];
+  const fed = Promise.all([into.write(data), into.close()]);
+  for (let r = await from.read(); !r.done; r = await from.read()) out.push(r.value);
+  await fed;
+  return concat(out);
 };
 export const deflateRaw = (data) => pipe(data, 'deflate-raw');

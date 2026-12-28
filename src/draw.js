@@ -44,11 +44,11 @@ function pie(chart, g, paint) {
   return walls + tops + words;
 }
 
-function plot(chart, paint, { time } = {}) {
+function plot(chart, paint, { time, toLeft } = {}) {
   const groups = chart.groups.filter((g) => ['bar', 'line', 'area'].includes(g.kind)), side = groups[0]?.horizontal;
   const axes = [...new Set(groups.map((g) => g.value))], scales = new Map(axes.map((a) => [a, scale(chart, a)]));
   if (!groups.length || [...scales.values()].some((x) => !x)) return '';
-  const n = Math.max(1, ...groups.flatMap((g) => g.series.map((s) => s.vals?.length ?? 0))), cats = groups.flatMap((g) => g.series).find((s) => s.cats)?.cats ?? [], many = chart.all.length > 1;
+  const n = time?.length ?? Math.max(1, ...groups.flatMap((g) => g.series.map((s) => s.vals?.length ?? 0))), cats = groups.flatMap((g) => g.series).find((s) => s.cats)?.cats ?? [], many = chart.all.length > 1;
   const ticks = (sc) => { if (sc.log) { const t = []; for (let x = sc.min; x <= sc.max * 1.0001 && t.length < 12; x *= sc.log) t.push(x); return t; } const by = (sc.max - sc.min) / sc.step > 12 ? (sc.max - sc.min) / 6 : sc.step, t = []; for (let i = 0; i < 14; i++) { const x = +(sc.min + i * by).toPrecision(12); if (x > sc.max * (1 + 1e-9) + 1e-12) break; t.push(x); } return t; };
   const fmtOf = (a) => (a && !a.linked && a.fmt && a.fmt !== 'General' ? a.fmt : groups.find((g) => g.value === a).series[0]?.fmt ?? ''), name = (a, x) => (a?.hidden ? '' : scales.get(a).share ? percent(x) : show(x, fmtOf(a)));
   const catText = (i) => cats[i]?.text ?? String(i + 1), top = many ? 34 : 14;
@@ -59,8 +59,8 @@ function plot(chart, paint, { time } = {}) {
   if (many) { let x = x0; chart.all.slice(0, 6).forEach((s, i) => { const t = fit(s.name || `Series ${i + 1}`, 100); if (x + wide(t) + 24 > W) return; out += `<rect x="${r(x)}" y="6" width="10" height="10" rx="2" fill="${paint.series(s, i)}"/>${text(x + 15, 15, t, { anchor: 'start' })}`; x += wide(t) + 32; }); }
   axes.forEach((a, k) => { for (const t of ticks(scales.get(a))) { const p = pos(a, t); if (!k) out += `<path stroke="currentColor" stroke-opacity=".18" d="${side ? `M${r(p)} ${y0}V${y1}` : `M${r(x0)} ${r(p)}H${r(x1)}`}"/>`; const s = name(a, t); if (s) out += side ? text(p, H - 10, s, { soft: true }) : text(k ? x1 + 6 : x0 - 6, p + 4, s, { anchor: k ? 'start' : 'end', soft: true }); } });
   const band = (side ? y1 - y0 : x1 - x0) / n, back = groups[0].category?.reversed;
-  const t0 = time?.[0], t1 = time?.at(-1), centre = (i) => {
-    if (time) return x0 + 14 + ((time[i] - t0) / (t1 - t0)) * (x1 - x0 - 28);
+  const t0 = time && Math.min(...time), t1 = time && Math.max(...time), centre = (i) => {
+    if (time) { const u = (time[i] - t0) / (t1 - t0); return x0 + 14 + (toLeft ? 1 - u : u) * (x1 - x0 - 28); }
     const j = back ? n - 1 - i : i;
     return side ? y1 - (j + 0.5) * band : x0 + (j + 0.5) * band;
   };
@@ -74,7 +74,7 @@ function plot(chart, paint, { time } = {}) {
   }
   const index = new Map(chart.all.map((s, i) => [s, i])), order = { area: 0, bar: 1, line: 2 };
   for (const g of [...groups].sort((a, b) => order[a.kind] - order[b.kind])) {
-    const sc = scales.get(g.value), base = baseline(g, sc), sp = spans(g), stacked = /stacked/i.test(g.grouping), k = stacked ? 1 : g.series.length, size = time ? Math.max(3, 0.6 * (x1 - x0) / n) : band * 0.7, one = size / k;
+    const sc = scales.get(g.value), base = baseline(g, sc), sp = spans(g).map((s) => s.slice(0, n)), stacked = /stacked/i.test(g.grouping), k = stacked ? 1 : g.series.length, size = time ? Math.max(3, 0.6 * (x1 - x0) / n) : band * 0.7, one = size / k;
     if (g.kind === 'bar') g.series.forEach((s, j) => sp[j].forEach((p, i) => {
       if (!p) return;
       const a = pos(g.value, stacked ? Math.max(p[0], sc.min) : base), b = pos(g.value, p[1]), c = centre(i) - size / 2 + (stacked ? 0 : (side ? k - 1 - j : j) * one), fill = s.points.size ? paint.point(s, i) : paint.series(s, index.get(s)), t = one * 0.94, lo = Math.min(a, b), len = Math.abs(a - b), d = g.three ? Math.min(9, t * 0.35) : 0;
@@ -129,8 +129,10 @@ export function pictures(c, theme) {
   const s = after.groups[0].series[0], all = (s?.vals ?? []).map((_, i) => i);
   if (has('total-slice') && g.kind === 'pie') { after = asBars(after, all.filter((i) => i !== has('total-slice').slice)); changed = true; }
   else if ((has('pie-total') || has('negative-slice')) && g.kind === 'pie') { after = asBars(after, all); changed = true; }
-  if (has('backwards-time')) { const f = (x) => (x ? [...x].reverse() : x), turn = !after.groups[0].category?.reversed; after = { ...after, groups: after.groups.map((q) => ({ ...q, category: { ...q.category, reversed: false }, series: turn ? q.series.map((x) => ({ ...x, vals: f(x.vals), cats: f(x.cats), points: new Map(), labels: { ...x.labels, typed: [] } })) : q.series })) }; after.all = after.groups.flatMap((q) => q.series); changed = true; }
-  if (has('uneven-time')) { options = { time: has('uneven-time').time }; if (options.time[0] > options.time.at(-1)) options.time = [...options.time].reverse(); changed = true; }
+  const late = has('backwards-time');
+  let turned = false;
+  if (late && !late.fixable) { const f = (x) => (x ? [...x].reverse() : x), turn = !after.groups[0].category?.reversed; turned = turn; after = { ...after, groups: after.groups.map((q) => ({ ...q, category: { ...q.category, reversed: false }, series: turn ? q.series.map((x) => ({ ...x, vals: f(x.vals), cats: f(x.cats), points: new Map(), labels: { ...x.labels, typed: [] } })) : q.series })) }; after.all = after.groups.flatMap((q) => q.series); changed = true; }
+  if (has('uneven-time')) { const t = has('uneven-time').time, time = turned ? [...t].reverse() : t; options = { time, toLeft: !late && (time[0] > time.at(-1)) !== !!after.groups[0].category?.reversed }; changed = true; }
   if (has('log-scale') && g.kind !== 'line') { const swap = new Map(after.axes.map((a) => [a, a.log ? { ...a, log: null, min: null, max: null, major: null } : a])); after = { ...after, groups: after.groups.map((q) => ({ ...q, value: swap.get(q.value) ?? q.value })) }; changed = true; }
   if (has('fake-label')) { after = { ...after, groups: after.groups.map((q) => ({ ...q, series: q.series.map((x) => ({ ...x, labels: { ...x.labels, typed: [] } })) })) }; after.all = after.groups.flatMap((q) => q.series); changed = true; }
   const redrawn = changed ? draw(after, theme, options, `${c.title || 'Chart'}, drawn to match its numbers`) : null;

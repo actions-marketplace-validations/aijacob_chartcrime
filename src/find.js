@@ -110,7 +110,7 @@ const plotted = (c) => c.num ?? (c.empty || c.error || (c.text === '' && c.formu
 function fromCells(book, chart) {
   for (const s of chart.all) {
     const v = book.read(s.refs.val, { visible: chart.visibleOnly }), c = book.read(s.refs.cat, { visible: chart.visibleOnly }), n = book.read(s.refs.name);
-    if (v && v.some((x) => x.num !== null) && !v.some((x) => x.unknown)) { s.vals = v.map(plotted); if (s.fmt === 'General') s.fmt = v.find((x) => x.num !== null).fmt; }
+    if (v && v.some((x) => x.num !== null) && !v.some((x) => x.unknown)) { s.vals = v.map(plotted); s.errors = new Set(v.flatMap((x, i) => (x.error ? [i] : []))); s.texts = new Set(v.flatMap((x, i) => (x.num === null && s.vals[i] === 0 ? [i] : []))); if (s.fmt === 'General') s.fmt = v.find((x) => x.num !== null).fmt; }
     if (c && c.some((x) => !x.empty) && !c.some((x) => x.unknown) && s.levels < 2 && (!s.vals || c.length === s.vals.length)) { s.cats = c.map((x) => asItem(x, book.date1904)); s.catFmt = c.find((x) => !x.empty).fmt; s.catNumeric = c.some((x) => x.num !== null); }
     if (n && !s.name) s.name = n.map((x) => x.text).join(' ').trim();
     if (s.refs.size && !s.sizes) s.sizes = book.read(s.refs.size)?.map((x) => x.num) ?? null;

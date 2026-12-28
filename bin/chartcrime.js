@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { randomBytes } from 'node:crypto';
 import { closeSync, lstatSync, openSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
-import { basename, dirname, extname, join, relative } from 'node:path';
+import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import { check, fix, reportHtml, CHECKS, EXTENSIONS, LEVELS } from '../src/index.js';
 
 const HELP = `chartcrime: find misleading charts in PowerPoint, Excel and Word files
@@ -60,7 +60,7 @@ function put(path, data, mode = 0o666) {
   try { writeFileSync(f, data); closeSync(f); renameSync(temp, path); } catch (e) { try { closeSync(f); } catch {} try { unlinkSync(temp); } catch {} throw e; }
 }
 
-const SKIP = new Set(['node_modules', '.git']), files = [], MAX_FILE = 1 << 30;
+const SKIP = new Set(['node_modules', '.git']), files = [], listed = new Set(), MAX_FILE = 1 << 30;
 let shortcuts = 0, unopened = 0;
 const known = (p) => EXTENSIONS.includes(extname(p).slice(1).toLowerCase());
 const walk = (p, top) => {
@@ -75,7 +75,7 @@ const walk = (p, top) => {
       if (!here || SKIP.has(n) || n.startsWith('~$')) continue;
       if (here.isSymbolicLink()) { if (known(n)) shortcuts++; } else if (here.isDirectory() || here.isFile()) walk(q); // pipes and devices would block forever
     }
-  } else if (top || known(p)) files.push({ path: p, size: s.size, mode: s.mode & 0o666, real: s.isFile() });
+  } else if ((top || known(p)) && !listed.has(resolve(p)) && listed.add(resolve(p))) files.push({ path: p, size: s.size, mode: s.mode & 0o666, real: s.isFile() });
 };
 for (const p of paths) walk(p, true);
 
@@ -128,8 +128,8 @@ function print(r) {
   for (const n of r.notes) { say(`\n  ${yellow('!')} ${n}`); if (gh) command(`::warning file=${prop(r.file)}::${escape(n)}`); }
   if (r.fix?.saved) say(`\n  ${green('\u2713')} ${plain(r.fix.saved)} saved, ${many(r.fix.fixed, 'problem')} fixed${r.fix.left ? `, ${r.fix.left} left for you` : ''}${r.fix.signed ? '. The digital signature no longer matches the copy' : ''}`);
   if (r.fix?.skipped) say(`\n  ${yellow('!')} ${plain(r.fix.skipped)} was not saved. ${plain(r.fix.reason)}`);
-  const can = opt.fix ? 0 : hit.flatMap((c) => show(c)).filter((x) => x.fixable).length;
-  if (can) say(dim(`\n  --fix can repair ${can === 1 ? 'one of these' : `${can} of these`} in a copy of the file`));
+  const all = hit.flatMap((c) => show(c)), can = opt.fix ? 0 : all.filter((x) => x.fixable).length;
+  if (can) say(dim(`\n  --fix can repair ${all.length === 1 ? 'this' : can === 1 ? 'one of these' : `${can} of these`} in a copy of the file`));
   if (tips && !opt.tips) say(dim(`  ${many(tips, 'tip')} hidden, --tips shows ${tips === 1 ? 'it' : 'them'}`));
 }
 

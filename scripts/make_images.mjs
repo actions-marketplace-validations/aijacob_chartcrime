@@ -5,6 +5,8 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { check } from '../src/index.js';
+import { pptx } from '../test/helpers.js';
 
 const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url)('playwright');
 const root = fileURLToPath(new URL('..', import.meta.url)), page = pathToFileURL(join(root, 'docs/index.html')).href, out = (p) => join(root, p);
@@ -45,5 +47,13 @@ const open = async (width, height, scale = 1) => { const p = await (await b.newC
   }, logo);
   await p.addStyleTag({ content: 'main,footer,figcaption{display:none!important}.wall{height:548px;padding:0 64px!important;background-size:620px 100%;background-repeat:no-repeat;background-position:right top}.hero{height:100%;grid-template-columns:1.1fr 1fr!important;gap:28px!important}.ask{padding:0 0 40px!important;gap:26px!important}.ask>*{background:none!important;box-shadow:none!important}.brand svg{height:78px;display:block}.ask h1{font-size:104px!important}.ask p{font-size:29px;line-height:1.35;max-width:18em}.stage{margin-right:70px!important}.who{width:92px!important}.marks{font-size:22px!important;right:-72px!important;width:64px!important}.board{font-size:26px!important;top:calc(100% + 13px)!important}.board small{font-size:17px!important}.floor{height:92px;padding:0 64px!important;display:flex}.floor p{font-size:25px}.tell{position:absolute;left:-14px;top:92px;background:#1c2b27;color:#fff;font-size:27px;line-height:1.25;padding:18px 22px 13px;border-radius:4px;white-space:nowrap}.tell b{color:#ff7a2e;font-weight:900;font-size:34px}.tell::after{content:"";position:absolute;left:100%;top:50%;border:13px solid transparent;border-left-color:#1c2b27;transform:translateY(-50%)}' });
   await p.waitForTimeout(900); await p.screenshot({ path: out('docs/social.png') });
+}
+// 5. A real chart: slide 5 of a NOAA budget deck from 2008 (public domain, Govdocs1 file 495946.pptx), with shorter labels
+{
+  const deck = { cats: ['2005', '2006', '2007', 'Ask 08', '2008', 'Ask 09', 'House', 'Senate'], fmt: '"$"#,##0', title: 'Workforce Management budget', series: { Budget: [15694.4, 14646.9, 14646.9, 15326.9, 14991.9, 15586, 15600, 15600] } };
+  const [c] = check(await pptx([[deck]]), { draw: true }).charts, p = await open(1180, 400, 2);
+  await p.evaluate(([before, after]) => { document.querySelector('#about').innerHTML = `<div class="pair"><figure><figcaption class="bad">As it is drawn: 2005 is 5.2 times as tall as 2006</figcaption>${before}</figure><figure><figcaption>By the numbers: 2005 is 7.2% more than 2006</figcaption>${after}</figure></div>`; }, [c.before, c.after]);
+  await p.addStyleTag({ content: '.wall,.floor,footer{display:none!important}main{padding:0!important}.pair{padding:22px 24px 14px;gap:56px!important}.pair figcaption{font-size:19px!important;margin-bottom:14px!important}' });
+  await p.locator('.pair').screenshot({ path: out('assets/budget.png') });
 }
 await b.close();
