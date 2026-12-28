@@ -247,6 +247,10 @@ The tilt squashes the slices at the back, and the rim adds colour to the ones at
 
 Edward Tufte's name for how much a chart exaggerates: the size of the effect in the picture divided by the size of the effect in the data. chartcrime reports the same idea in plain words, "5.5% more, but drawn 6 times as tall".
 
+### Does it work with Google Sheets, LibreOffice or WPS files?
+
+Yes, once they are saved as `.xlsx`, `.pptx` or `.docx`. The test files included charts saved by Google Sheets, LibreOffice, ONLYOFFICE and WPS. Every program picks its own automatic axis, so chartcrime shows the chart as Microsoft Office would draw it.
+
 ### Can it check a chart in a PDF or a screenshot?
 
 No. Those only hold a picture of the chart, and guessing numbers from a picture is unreliable. Check the file the chart was made in.
