@@ -54,4 +54,4 @@
 
 It compares a chart with its own numbers. It cannot tell whether the numbers are true, and it cannot read pictures of charts.
 
-Made by Athul Iyju Jacob (https://athuliyjujacob.com). MIT licence.
+Made by Athul Iyju Jacob (https://athuliyjujacob.com). Apache 2.0 licence.
