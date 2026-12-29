@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://github.com/aijacob/chartcrime/actions/workflows/ci.yml"><img src="https://github.com/aijacob/chartcrime/actions/workflows/ci.yml/badge.svg?branch=main" alt="Test status"></a>
   <a href="https://www.npmjs.com/package/chartcrime"><img src="https://img.shields.io/npm/v/chartcrime?color=2f5d50" alt="Latest version on npm"></a>
-  <a href="https://github.com/aijacob/chartcrime/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-2f5d50" alt="MIT licence"></a>
+  <a href="https://github.com/aijacob/chartcrime/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-2f5d50" alt="Apache 2.0 licence"></a>
   <img src="https://img.shields.io/badge/runtime_dependencies-0-2f5d50" alt="No runtime dependencies">
   <img src="https://img.shields.io/badge/uploads-none-2f5d50" alt="Nothing is uploaded">
 </p>
@@ -332,4 +332,10 @@ If it saved you from an awkward question in a meeting, a star helps other people
 
 ## Licence
 
-[MIT](https://github.com/aijacob/chartcrime/blob/main/LICENSE), free for personal and commercial use. Made by [Athul Iyju Jacob](https://athuliyjujacob.com). The font is Overpass, under the SIL Open Font License. The companies in the samples are made up.
+[Apache 2.0](https://github.com/aijacob/chartcrime/blob/main/LICENSE), free for personal and commercial use. Made by [Athul Iyju Jacob](https://athuliyjujacob.com). The font is Overpass, under the SIL Open Font License. The companies in the samples are made up.
+
+**Using chartcrime in your own project?** If you share it or something built on it, keep the [NOTICE](https://github.com/aijacob/chartcrime/blob/main/NOTICE) file with it, as the licence asks. A visible credit is optional and always welcome:
+
+```md
+[![Made with chartcrime](https://img.shields.io/badge/made_with-chartcrime-2f5d50)](https://github.com/aijacob/chartcrime)
+```

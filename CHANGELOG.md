@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The licence is now Apache 2.0 instead of MIT, with a NOTICE file that credits Athul Iyju Jacob. Versions already released stay under MIT.
+
 ## 1.1.0
 
 - New check: missing values that a line draws as zero, for example the months still to come. The repair leaves a gap instead. Text in a cell that is drawn as zero is found too.
